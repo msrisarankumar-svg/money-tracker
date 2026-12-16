@@ -232,3 +232,8 @@ td .ib{min-height:44px;padding:0 10px}
 .orange .ov b{color:#b35a00}
 .rate{font-size:20px;font-weight:900}
 .rbtn{justify-self:center;background:#fff;color:#b35a00;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;cursor:pointer}
+
+.bk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;margin:18px 0 0;padding:14px 16px;border-radius:14px;background:var(--card);border:3px solid var(--c-yellow);box-shadow:0 4px 16px rgb(0 0 0/.06)}
+.bk[hidden]{display:none}
+.bk b{display:block;font-size:17px}.bk span{display:block;font-size:14px;color:var(--mute)}
+@media(max-width:600px){.bk{grid-template-columns:minmax(0,1fr)}}

@@ -53,6 +53,11 @@ function renderInr(balC,netC,lbl){const f=$("fInr");if(!f)return;
   f.textContent=inr.format(balC/100*fx.rate);$("rInr").textContent="1 AUD = ₹"+fx.rate.toFixed(2);
   $("nInr").textContent=(netC>=0?"Left over ":"Overspent ")+lbl+": "+inr.format(Math.abs(netC)/100*fx.rate);
   const age=Date.now()-fx.at;$("uInr").textContent="Updated "+(age<36e5?"just now":new Date(fx.at).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+(fx.day?" · rate date "+fx.day:"")}
+const DAY=864e5;
+function backedUp(){try{localStorage.setItem("fin.backup",Date.now());localStorage.removeItem("fin.snooze")}catch{}$("bk").hidden=true}
+function checkBackup(){try{let last=+localStorage.getItem("fin.backup")||0;if(!last){last=Date.now();localStorage.setItem("fin.backup",last)}
+  const snooze=+localStorage.getItem("fin.snooze")||0,days=Math.floor((Date.now()-last)/DAY);
+  $("bk").hidden=!(entries.length&&days>=30&&Date.now()>snooze);$("bkT").textContent=`It's been ${days} days since your last backup.`}catch{}}
 function render(){
   const all=[...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
   let run=0;const bal={};for(const e of all){run+=e.type==="in"?e.amt:-e.amt;bal[e.id]=run}
@@ -217,6 +222,7 @@ $("donut").addEventListener("click",ev=>{const c=ev.target.closest(".seg");if(c)
 document.querySelector(".kpis").addEventListener("click",ev=>{const c=ev.target.closest(".uc");if(c){c.classList.toggle("flip");c.setAttribute("aria-pressed",c.classList.contains("flip"))}});
 document.querySelector(".kpis").addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches(".uc")){ev.preventDefault();ev.target.click()}});
 $("refInr").addEventListener("click",ev=>{ev.stopPropagation();getRate(true)});
+$("bkNow").onclick=()=>$("share").click();$("bkLater").onclick=()=>{try{localStorage.setItem("fin.snooze",Date.now()+3*DAY)}catch{}$("bk").hidden=true};
 $("chipX").onclick=()=>{catF="";dayF="";render()};
 $("cal").addEventListener("click",ev=>{const b=ev.target.closest(".day");if(!b)return;
   if(b.dataset.m){month=b.dataset.m;view="month";pick=null;dayF="";return render()}
@@ -225,7 +231,7 @@ $("snd").onclick=()=>{sMode={voice:"cartoon",cartoon:"chime",chime:"off",off:"vo
 $("q").addEventListener("input",render);$("ft").addEventListener("change",render);
 function csv(){const c=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return "Date,Type,Category,Amount,Note\n"+[...entries].sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.date,e.type==="in"?"Income":"Expense",e.cat,(e.type==="in"?"":"-")+(e.amt/100).toFixed(2),e.note].map(c).join(",")).join("\n")}
-$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(csv());toast("Copied "+entries.length+" entries as CSV")}catch{toast("Your browser blocked copying")}};
+$("copy").onclick=async()=>{try{await navigator.clipboard.writeText(csv());backedUp();toast("Copied "+entries.length+" entries as CSV")}catch{toast("Your browser blocked copying")}};
 
 const DK="fin.vault.v1",AK="fin.auth.v1",LOCK_AFTER=60000;
 let key=null,saving=Promise.resolve(),hiddenAt=0;
@@ -265,7 +271,7 @@ function showLock(){
 function lock(){key=null;entries=[];editId=null;resetForm();$("q").value="";render();$("lpin").value="";showLock()}
 async function opened(k){key=k;entries=await decryptAll(k);loaded=true;lk.hidden=true;document.body.classList.remove("locked");
   const a=getAuth();status(a.mode==="passkey"?"Encrypted on this phone, unlocked with Face ID. Locks after 1 minute away.":"Encrypted on this phone, unlocked with your passcode. Locks after 1 minute away.");
-  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.();getRate()}
+  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.();getRate();checkBackup()}
 
 const prfToKey=async r=>{const base=await crypto.subtle.importKey("raw",r,"HKDF",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:te.encode("money-tracker-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])};
@@ -333,8 +339,8 @@ function importCSV(text){const rows=parseCSV(text);if(!rows.length)return toast(
 $("impBtn").onclick=()=>{importCSV($("imptext").value);$("imptext").value=""};
 $("impFile").onchange=async ev=>{const f=ev.target.files[0];if(f)importCSV(await f.text());ev.target.value=""};
 $("share").onclick=async()=>{const file=new File([csv()],"income-and-expenses.csv",{type:"text/csv"});
-  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch{}return}
-  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});backedUp()}catch{}return}
+  const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();backedUp();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
 
 setType("out");$("date").value=today();render();showLock();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
