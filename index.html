@@ -20,13 +20,13 @@
 <header class="wrap">
   <div class="top"><p class="kick" id="kick">Your money, all figures in AUD</p><span class="tb"><button class="btn ghost" id="snd" aria-pressed="true">Sound on</button><button class="btn ghost" id="lockBtn">Lock</button></span></div>
   <h1 id="headline">Where your money went</h1>
-  <div class="figs">
-    <div class="fig"><b id="fBal">$0.00</b><span>Balance, all time</span></div>
-    <div class="fig"><b id="fIn" class="in">$0.00</b><span id="lIn">Money in this month</span></div>
-    <div class="fig"><b id="fOut" class="out">$0.00</b><span id="lOut">Money out this month</span></div>
-    <div class="fig"><b id="fNet">$0.00</b><span id="lNet">Left over this month</span></div>
-    <div class="fig" id="wed" hidden><b id="fWed" class="out">$0.00</b><span>Marriage spending so far</span></div>
-  </div>
+  <div class="kpis">
+<div class="kpi" id="kBal"><span class="kl" id="lBal">Balance, all time</span><b id="fBal" class="">$0.00</b><span class="kd" id="dBal"></span><svg class="spark " id="sBal" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="kpi" id="kIn"><span class="kl" id="lIn">Money in this month</span><b id="fIn" class="in">$0.00</b><span class="kd" id="dIn"></span><svg class="spark in" id="sIn" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="kpi" id="kOut"><span class="kl" id="lOut">Money out this month</span><b id="fOut" class="out">$0.00</b><span class="kd" id="dOut"></span><svg class="spark out" id="sOut" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="kpi" id="kNet"><span class="kl" id="lNet">Left over this month</span><b id="fNet" class="">$0.00</b><span class="kd" id="dNet"></span><svg class="spark " id="sNet" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
+<div class="kpi" id="wed" hidden><span class="kl">Marriage spending so far</span><b id="fWed" class="out">$0.00</b><span class="kd">Until 31 March</span></div>
+</div>
 </header>
 
 <main class="wrap">
@@ -38,9 +38,14 @@
     <div class="card trend">
       <h2 id="trendT">Day by day</h2>
       <div class="key"><span class="in">Income</span><span class="out">Expenses</span></div>
-      <div class="chart" id="chart"></div>
+      <div class="chartw"><div class="yl"><span id="yTop"></span><span id="yMid"></span><span>$0</span></div><div class="chart" id="chart"></div><div class="tip" id="tip" hidden></div></div>
       <div class="mlab" id="mlab"></div>
       <p class="readout" id="readout">Tap a bar for details.</p>
+    </div>
+    <div class="card">
+      <h2 id="calT">Spending calendar</h2>
+      <div class="cal" id="cal"></div>
+      <p class="note" id="calN"></p>
     </div>
     <div class="card">
       <h2>Where it went</h2>
@@ -106,6 +111,7 @@
 <div id="eraseBox" hidden><p class="note">Without Face ID or the passcode, your entries can't be decrypted by anyone, including you. You can erase everything and start again. Type ERASE to confirm.</p>
 <div class="acts"><input id="etext" aria-label="Type ERASE"><button class="btn" id="eraseBtn" type="button">Erase all</button></div></div></div>
 </div></div>
+<div id="alert" class="alert" hidden role="status"><i id="aIc"></i><div class="at"><b id="aT"></b><span id="aS"></span></div><strong id="aA"></strong></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 
 <script src="app.js"></script>
