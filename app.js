@@ -1,6 +1,6 @@
 new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});
 {
-const CATS={out:["Groceries","Rent or mortgage","Eating out","Transport","Fuel","Utilities","Laundry","Phone and internet","Health","Insurance","Shopping","Electronic gadgets","Entertainment","Subscriptions","Travel","Education","Gifts and donations","Other"],
+const CATS={out:["Groceries","Rent or mortgage","Eating out","Transport","Fuel","Utilities","Laundry","Phone and internet","Health","Insurance","Shopping","Gym clothes","Electronic gadgets","Entertainment","Subscriptions","Travel","Education","Gifts and donations","Other"],
 in:["Salary","Freelance","Interest","Dividends","Government payment","Refund","Gift","Other income"]};
 const LS="fin.entries.v1";
 const WED_END="2027-03-31";
