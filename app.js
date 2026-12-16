@@ -134,20 +134,23 @@ function render(){
 }
 /* sound */
 let actx=null,sMode=localStorage.getItem("fin.sound2")||(localStorage.getItem("fin.sound")==="off"?"off":"voice"),soundOn=sMode!=="off",primed=false;
-const SM={voice:"Voice on",chime:"Chime only",off:"Sound off"};
+const SM={voice:"Voice on",cartoon:"Cartoon voice",chime:"Chime only",off:"Sound off"};const isVoice=()=>sMode==="voice"||sMode==="cartoon";
 function setSoundBtn(){$("snd").textContent=SM[sMode];$("snd").setAttribute("aria-pressed",soundOn)}
 const LINES={in:["Payment received. {a}.","Payment received. {a}. Cha-ching!","Payment received. {a}. Money is coming in, nice one!","Payment received. {a}. Look at you go!"],
   out:["{a} debited.","{a} debited. Your wallet felt that one.","{a} debited. Bye bye, money!","{a} debited. Spend wisely, legend."]};
 const spoken=c=>{const d=Math.floor(c/100),ct=c%100;return d.toLocaleString("en-AU")+" dollar"+(d===1?"":"s")+(ct?" and "+ct+" cent"+(ct===1?"":"s"):"")};
+const TOON={in:["Yay yay! Payment received! {a}!","Woo hoo! {a} received! Zappy zap!","Ooh ooh! Payment received! {a}! So shiny!"],
+  out:["Uh oh! {a} debited!","Oh no no! {a} debited! Bzzt!","Eek! {a} debited! Bye bye coins!"]};
+function zap(kind){try{const c=ctx(),t=c.currentTime+0.01;if(kind==="in"){tone(1200,t,0.08,"square",0.05,2400);tone(1800,t+0.07,0.1,"square",0.05,3200)}else{tone(900,t,0.15,"sawtooth",0.04,300)}}catch{}}
 let voice=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();const pref=["Karen","Samantha","Lee","Daniel","Moira","Catherine"];
   voice=vs.find(v=>/en[-_]AU/.test(v.lang)&&v.localService)||pref.map(n=>vs.find(v=>v.name.startsWith(n))).find(Boolean)||vs.find(v=>/^en/.test(v.lang))||null}catch{}}
 if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener?.("voiceschanged",pickVoice)}
-function say(e){if(sMode!=="voice"||!window.speechSynthesis)return false;try{
+function say(e){if(!isVoice()||!window.speechSynthesis)return false;const toon=sMode==="cartoon";try{
   if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
   if(!voice)pickVoice();const l=LINES[e.type];
-  const u=new SpeechSynthesisUtterance(l[Math.floor(Math.random()*l.length)].replace("{a}",spoken(e.amt)));
-  u.lang=voice?.lang||"en-AU";if(voice)u.voice=voice;u.rate=0.98;u.pitch=1;u.volume=1;
+  const L=toon?TOON[e.type]:l;const u=new SpeechSynthesisUtterance(L[Math.floor(Math.random()*L.length)].replace("{a}",spoken(e.amt)));
+  u.lang=voice?.lang||"en-AU";if(voice)u.voice=voice;u.rate=toon?1.2:0.98;u.pitch=toon?2:1;u.volume=1;if(toon)zap(e.type);
   let started=false;u.onstart=()=>started=true;
   setTimeout(()=>{if(!started&&!speechSynthesis.speaking)toast("The voice didn't play. Check the silent switch is off and the volume is up.")},2500);
   speechSynthesis.resume?.();speechSynthesis.speak(u);return true}catch{return false}}
@@ -162,7 +165,7 @@ function ctx(){if(!actx){actx=new (window.AudioContext||window.webkitAudioContex
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}}
   if(actx.state!=="running")actx.resume?.();return actx}
 // iPhone only allows sound after a tap: wake the audio on the first touch, with a silent blip
-addEventListener("pointerdown",function wake(){try{if(!soundOn)return;if(sMode==="voice"){if(!primed&&window.speechSynthesis){primed=true;const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}return}const c=ctx();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch{}},{passive:true});
+addEventListener("pointerdown",function wake(){try{if(!soundOn)return;if(isVoice()){if(!primed&&window.speechSynthesis){primed=true;const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}return}const c=ctx();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch{}},{passive:true});
 async function play(kind){if(!soundOn)return;try{const c=ctx();if(c.state!=="running")await Promise.race([c.resume(),new Promise(r=>setTimeout(r,300))]);
   const t=c.currentTime+0.02;
   if(kind==="in"){tone(988,t,0.12,"square",0.12);tone(1319,t+0.09,0.35,"square",0.12);tone(2637,t+0.09,0.25,"sine",0.06)}
@@ -204,7 +207,7 @@ $("chipX").onclick=()=>{catF="";dayF="";render()};
 $("cal").addEventListener("click",ev=>{const b=ev.target.closest(".day");if(!b)return;
   if(b.dataset.m){month=b.dataset.m;view="month";pick=null;dayF="";return render()}
   dayF=dayF===b.dataset.k?"":b.dataset.k;render();if(dayF)$("rows").closest(".card").scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})});
-$("snd").onclick=()=>{sMode=sMode==="voice"?"chime":sMode==="chime"?"off":"voice";soundOn=sMode!=="off";try{localStorage.setItem("fin.sound2",sMode)}catch{}setSoundBtn();if(soundOn){if(!say({type:"in",amt:420000}))play("in")}};setSoundBtn();
+$("snd").onclick=()=>{sMode={voice:"cartoon",cartoon:"chime",chime:"off",off:"voice"}[sMode]||"voice";soundOn=sMode!=="off";try{localStorage.setItem("fin.sound2",sMode)}catch{}setSoundBtn();if(soundOn){if(!say({type:"in",amt:420000}))play("in")}};setSoundBtn();
 $("q").addEventListener("input",render);$("ft").addEventListener("change",render);
 function csv(){const c=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return "Date,Type,Category,Amount,Note\n"+[...entries].sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.date,e.type==="in"?"Income":"Expense",e.cat,(e.type==="in"?"":"-")+(e.amt/100).toFixed(2),e.note].map(c).join(",")).join("\n")}
