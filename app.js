@@ -4,7 +4,8 @@ const CATS={out:["Groceries","Rent or mortgage","Eating out","Transport","Fuel",
 in:["Salary","Freelance","Interest","Dividends","Government payment","Refund","Gift","Other income"]};
 const LS="fin.entries.v1";
 const WED_END="2027-03-31";
-const catsFor=t=>t==="out"&&today()<=WED_END?["Marriage",...CATS.out]:CATS[t];
+let settings={};
+const catsFor=t=>{const l=(settings.cats?.[t]||CATS[t]).filter(c=>c!=="Marriage");return t==="out"&&today()<=WED_END?["Marriage",...l]:l};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt=new Intl.NumberFormat("en-AU",{style:"currency",currency:"AUD"});
@@ -81,7 +82,7 @@ function render(){
    chipD("dBal",c5.bal,c4.bal,true,true);chipD("dIn",c5.in,c4.in,true);chipD("dOut",c5.out,c4.out,false);chipD("dNet",c5.in-c5.out,c4.in-c4.out,true,true);
    spark("sBal",P.map(p=>pv[p].bal));spark("sIn",P.map(p=>pv[p].in));spark("sOut",P.map(p=>pv[p].out));spark("sNet",P.map(p=>pv[p].in-pv[p].out));
    $("lBal").textContent="Balance, all time"}
-  renderInr(run,net,lbl);
+  renderInr(run,net,lbl);renderGoal(net,view==="year");renderBudgets();renderQuick();
   $("wed").hidden=!(today()<=WED_END||wed);$("fWed").textContent=money(wed);
   $("lIn").textContent="Money in "+lbl;$("lOut").textContent="Money out "+lbl;$("lNet").textContent=(net<0?"Overspent ":"Left over ")+lbl;
   $("headline").textContent=!key?"Locked":!entries.length?"Start tracking your money":
@@ -164,17 +165,17 @@ let voice=null;
 function pickVoice(){try{const vs=speechSynthesis.getVoices();const pref=["Karen","Samantha","Lee","Daniel","Moira","Catherine"];
   voice=vs.find(v=>/en[-_]AU/.test(v.lang)&&v.localService)||pref.map(n=>vs.find(v=>v.name.startsWith(n))).find(Boolean)||vs.find(v=>/^en/.test(v.lang))||null}catch{}}
 if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener?.("voiceschanged",pickVoice)}
-function say(e){if(!isVoice()||!window.speechSynthesis)return false;const toon=sMode==="cartoon";try{
+function say(e,extra){if(!isVoice()||!window.speechSynthesis)return false;const toon=sMode==="cartoon";try{
   if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
   if(!voice)pickVoice();const l=LINES[e.type];
-  const L=toon?TOON[e.type]:l;const u=new SpeechSynthesisUtterance(L[Math.floor(Math.random()*L.length)].replace("{a}",spoken(e.amt)));
+  const L=toon?TOON[e.type]:l;const u=new SpeechSynthesisUtterance(L[Math.floor(Math.random()*L.length)].replace("{a}",spoken(e.amt))+(extra?" "+(sMode==="cartoon"?"Eek! ":"")+extra.replace(/\$([\d,]+)\.(\d\d)/g,(m,d,c)=>spoken(Math.round(parseFloat(d.replace(/,/g,"")+"."+c)*100))):""));
   u.lang=voice?.lang||"en-AU";if(voice)u.voice=voice;u.rate=toon?1.2:0.98;u.pitch=toon?2:1;u.volume=1;if(toon)zap(e.type);
   let started=false;u.onstart=()=>started=true;
   setTimeout(()=>{if(!started&&!speechSynthesis.speaking)toast("The voice didn't play. Check the silent switch is off and the volume is up.")},2500);
   speechSynthesis.resume?.();speechSynthesis.speak(u);return true}catch{return false}}
 let alertT;
-function showAlert(e){const el=$("alert");el.className="alert "+e.type;$("aT").textContent=e.type==="in"?"Payment received":"Debited";
-  $("aS").textContent=e.cat+(e.note?" · "+e.note:"");$("aA").textContent=(e.type==="in"?"+":"−")+money(e.amt);
+function showAlert(e,warn){const el=$("alert");el.className="alert "+e.type;$("aT").textContent=e.type==="in"?"Payment received":"Debited";
+  $("aS").textContent=warn||e.cat+(e.note?" · "+e.note:"");el.classList.toggle("warn",!!warn);$("aA").textContent=(e.type==="in"?"+":"−")+money(e.amt);
   $("aIc").innerHTML=e.type==="in"?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
   el.hidden=false;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(alertT);alertT=setTimeout(()=>el.classList.remove("show"),2800)}
 function tone(f,t0,d,typ,vol,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=typ;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
@@ -201,7 +202,7 @@ $("f").addEventListener("submit",ev=>{ev.preventDefault();
   if(!Number.isFinite(a)||a<=0){$("amt").focus();toast("Enter an amount above zero");return}
   const old=editId&&entries.find(x=>x.id===editId);
   const e={id:editId||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),type,amt:a,cat:$("cat").value,date:$("date").value||today(),note:$("note").value.trim(),ts:old?old.ts:Date.now()};
-  if(!old){if(!say(e))play(e.type);floatAmt(e);showAlert(e)}else toast("Entry updated");put(e);month=ymOf(e.date);year=e.date.slice(0,4);resetForm();$("amt").focus()});
+  if(!old){const w=budgetWarn(e);if(!say(e,w))play(e.type);floatAmt(e);showAlert(e,w)}else toast("Entry updated");put(e);month=ymOf(e.date);year=e.date.slice(0,4);resetForm();$("amt").focus()});
 $("cancel").onclick=resetForm;
 $("delE").onclick=()=>{const e=entries.find(x=>x.id===editId);if(!e)return;lastDel=e;resetForm();del(e.id);toast("Entry deleted",true)};
 $("rows").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
@@ -241,13 +242,14 @@ const b64=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const getAuth=()=>{try{return JSON.parse(localStorage.getItem(AK)||"null")}catch{return null}};
 async function doPersist(){if(!key)return;
-  try{const iv=rand(12);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,te.encode(JSON.stringify(entries)));
+  try{const iv=rand(12);const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},key,te.encode(JSON.stringify({v:2,entries,settings})));
     localStorage.setItem(DK,JSON.stringify({v:1,iv:b64(iv),ct:b64(ct)}))}
   catch{status("Couldn't save on this phone. Check that storage isn't full.")}}
 const persist=()=>saving=saving.then(doPersist);
 async function decryptAll(k){const raw=localStorage.getItem(DK);if(!raw)return[];const o=JSON.parse(raw);
   const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(o.iv)},k,unb64(o.ct));
-  return JSON.parse(td.decode(pt)).map(d=>clean(d)).filter(Boolean)}
+  const o2=JSON.parse(td.decode(pt));const arr=Array.isArray(o2)?o2:o2.entries||[];settings=Array.isArray(o2)?{}:o2.settings||{};cfg();
+  return arr.map(d=>clean(d)).filter(Boolean)}
 function put(e){const i=entries.findIndex(x=>x.id===e.id);if(i<0)entries.push(e);else entries[i]=e;persist();render()}
 function del(id){entries=entries.filter(x=>x.id!==id);persist();render()}
 function status(t){$("status").textContent=t}
@@ -268,10 +270,10 @@ function showLock(){
   const a=getAuth();lk.hidden=false;document.body.classList.add("locked");
   $("setup").hidden=!!a;$("unlockBox").hidden=!a;$("pinRow").hidden=!(a&&a.mode==="pin");$("unlockBtn").textContent=a&&a.mode==="pin"?"Unlock":"Unlock with Face ID";
   $("eraseBox").hidden=true;lockMsg(a?"Locked. Your entries are encrypted on this phone.":"Set up how you'll unlock this app.")}
-function lock(){key=null;entries=[];editId=null;resetForm();$("q").value="";render();$("lpin").value="";showLock()}
+function lock(){key=null;entries=[];settings={};editId=null;resetForm();$("q").value="";render();$("lpin").value="";showLock()}
 async function opened(k){key=k;entries=await decryptAll(k);loaded=true;lk.hidden=true;document.body.classList.remove("locked");
   const a=getAuth();status(a.mode==="passkey"?"Encrypted on this phone, unlocked with Face ID. Locks after 1 minute away.":"Encrypted on this phone, unlocked with your passcode. Locks after 1 minute away.");
-  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.();getRate();checkBackup()}
+  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();renderManage();runRecurring();navigator.storage?.persist?.();getRate();checkBackup()}
 
 const prfToKey=async r=>{const base=await crypto.subtle.importKey("raw",r,"HKDF",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:te.encode("money-tracker-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])};
@@ -341,6 +343,79 @@ $("impFile").onchange=async ev=>{const f=ev.target.files[0];if(f)importCSV(await
 $("share").onclick=async()=>{const file=new File([csv()],"income-and-expenses.csv",{type:"text/csv"});
   if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]});backedUp()}catch{}return}
   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download=file.name;a.click();backedUp();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+
+/* ---- settings: goal, budgets, recurring, categories, quick add ---- */
+function cfg(){settings.cats??={out:[...CATS.out],in:[...CATS.in]};settings.budgets??={};settings.recurring??=[];settings.target??=250000;return settings}
+const saveSettings=()=>{persist();render();renderManage()};
+const toC=v=>{const n=parseFloat(String(v).replace(/[$,\s]/g,""));return Number.isFinite(n)&&n>0?Math.round(n*100):0};
+const spentIn=(cat,ym)=>entries.filter(e=>e.type==="out"&&e.cat===cat&&ymOf(e.date)===ym).reduce((s,e)=>s+e.amt,0);
+function budgetWarn(e){const lim=cfg().budgets[e.cat];if(e.type!=="out"||!lim)return"";const ym=ymOf(e.date);
+  const before=spentIn(e.cat,ym),after=before+e.amt,p=after/lim;
+  if(p>=1&&before<lim)return`Budget blown! ${e.cat} is over by ${money(after-lim)}.`;
+  if(p>=1)return`${e.cat} is now ${money(after-lim)} over budget.`;
+  if(p>=.8&&before/lim<.8)return`Heads up: ${Math.round(p*100)}% of your ${e.cat} budget is used.`;return""}
+
+function renderGoal(net,isYear){const t=cfg().target*(isYear?12:1);const p=t?net/t:0;
+  $("fGoal").textContent=money(Math.max(0,net)).replace(/\.00$/,"")+" / "+money(t).replace(/\.00$/,"");
+  $("gFill").style.width=Math.max(0,Math.min(1,p))*100+"%";
+  $("gTxt").textContent=net>=t?"Goal smashed! "+money(net-t)+" extra":Math.max(0,Math.round(p*100))+"% · "+money(t-Math.max(0,net))+" to go";
+  const now=new Date(),dl=isYear?0:new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate();
+  $("gSub").textContent=isYear?"Yearly goal is 12 × your monthly goal":(view==="month"&&month===ymOf(today())?dl+" day"+(dl===1?"":"s")+" left this month":"For "+perLabel())}
+
+function renderBudgets(){const b=cfg().budgets,cats=Object.keys(b).filter(c=>b[c]>0),box=$("bud");
+  if(!cats.length){box.innerHTML=`<p class="empty">No budgets yet. Set them under Budgets further down.</p>`;return}
+  if(view==="year"){box.innerHTML=`<p class="empty">Budgets are monthly. Switch to Month view to see them.</p>`;return}
+  const rows=cats.map(c=>{const s=spentIn(c,month),l=b[c];return{c,s,l,p:s/l}}).sort((a,b)=>b.p-a.p);
+  box.innerHTML=rows.map(r=>`<div class="brow"><div class="bt"><span>${esc(r.c)}</span><b>${money(r.s)} <small>of ${money(r.l)}</small></b></div><div class="bbar"><i class="${r.p>=1?"over":r.p>=.8?"warn":"ok"}" data-w="${Math.min(1,r.p)*100}"></i></div><small class="bl">${r.p>=1?"Over by "+money(r.s-r.l):money(r.l-r.s)+" left"}</small></div>`).join("");
+  for(const el of box.querySelectorAll("[data-w]"))el.style.width=el.dataset.w+"%"}
+
+function renderQuick(){const cnt={};for(const e of entries.slice(-300))cnt[e.type+"|"+e.cat]=(cnt[e.type+"|"+e.cat]||0)+1;
+  let top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0]).slice(0,8);
+  for(const d of ["in|Salary","out|Groceries","out|Eating out","out|Transport","out|Laundry","out|Gym clothes"])if(top.length<8&&!top.includes(d))top.push(d);
+  $("quick").innerHTML=top.map(k=>{const [t,c]=k.split("|");return `<button type="button" class="qb ${t}" data-t="${t}" data-c="${esc(c)}">${t==="in"?"+":"−"} ${esc(c)}</button>`}).join("")}
+
+/* recurring */
+const addDays=(d,n)=>{const x=new Date(d+"T00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+pad(x.getMonth()+1)+"-"+pad(x.getDate())};
+function nextDue(r,from){if(r.freq==="weekly")return addDays(from,7);if(r.freq==="fortnightly")return addDays(from,14);
+  const sd=+r.start.slice(8);let ym=shiftYM(ymOf(from),1);const [y,m]=ym.split("-").map(Number);const n=new Date(y,m,0).getDate();return ym+"-"+pad(Math.min(sd,n))}
+function runRecurring(){let n=0;const t=today(),have=new Set(entries.map(e=>e.id));
+  for(const r of cfg().recurring){let d=r.last?nextDue(r,r.last):r.start;let guard=0;
+    while(d<=t&&guard++<400){const id="r-"+r.id+"-"+d;if(!have.has(id)){entries.push(clean({id,type:r.type,amt:r.amt,cat:r.cat,date:d,note:r.note||"Recurring",ts:Date.now()+n}));have.add(id);n++}r.last=d;d=nextDue(r,d)}}
+  if(n){persist();render();toast(`Added ${n} recurring entr${n===1?"y":"ies"}`)}}
+
+/* manage panels */
+function renderManage(){const s=cfg();
+  $("gIn").value=(s.target/100).toFixed(0);
+  $("budList").innerHTML=s.cats.out.map(c=>`<label class="bline"><span>${esc(c)}</span><input inputmode="decimal" data-b="${esc(c)}" placeholder="No budget" value="${s.budgets[c]?(s.budgets[c]/100).toFixed(0):""}" aria-label="Monthly budget for ${esc(c)}"></label>`).join("");
+  const fl={weekly:"Every week",fortnightly:"Every 2 weeks",monthly:"Every month"};
+  $("recList").innerHTML=s.recurring.length?s.recurring.map(r=>`<div class="rline"><div><b class="${r.type}">${r.type==="in"?"+":"−"}${money(r.amt)}</b> ${esc(r.cat)}${r.note?` <small>${esc(r.note)}</small>`:""}<small>${fl[r.freq]} from ${esc(r.start)}${r.last?" · last added "+esc(r.last):""}</small></div><button class="ib del" type="button" data-rd="${esc(r.id)}">Remove</button></div>`).join(""):`<p class="empty">No recurring entries yet.</p>`;
+  $("rCat").innerHTML=catsFor($("rType").value).map(c=>`<option>${esc(c)}</option>`).join("");
+  if(!$("rStart").value)$("rStart").value=today();
+  for(const t of ["out","in"])$("catList_"+t).innerHTML=s.cats[t].map((c,i)=>`<div class="cline"><input value="${esc(c)}" data-ct="${t}" data-ci="${i}" aria-label="Category name"><button class="ib" type="button" data-cs="${t}|${i}">Rename</button><button class="ib del" type="button" data-cr="${t}|${i}">Remove</button></div>`).join("")}
+
+$("gSave").onclick=()=>{const c=toC($("gIn").value);if(!c)return toast("Enter a goal above zero");cfg().target=c;saveSettings();toast("Saving goal set to "+money(c)+" a month")};
+$("budSave").onclick=()=>{const b={};for(const el of $("budList").querySelectorAll("[data-b]")){const c=toC(el.value);if(c)b[el.dataset.b]=c}cfg().budgets=b;saveSettings();toast("Budgets saved")};
+$("rType").onchange=()=>{$("rCat").innerHTML=catsFor($("rType").value).map(c=>`<option>${esc(c)}</option>`).join("")};
+$("rAdd").onclick=()=>{const amt=toC($("rAmt").value);if(!amt)return toast("Enter an amount above zero");const st=$("rStart").value||today();
+  cfg().recurring.push({id:Date.now().toString(36),type:$("rType").value,cat:$("rCat").value,amt,note:$("rNote").value.trim().slice(0,80),freq:$("rFreq").value,start:st,last:""});
+  $("rAmt").value="";$("rNote").value="";runRecurring();saveSettings();toast("Recurring entry added")};
+$("recList").addEventListener("click",ev=>{const b=ev.target.closest("[data-rd]");if(!b)return;cfg().recurring=cfg().recurring.filter(r=>r.id!==b.dataset.rd);saveSettings();toast("Recurring entry removed. Past entries were kept.")});
+document.querySelector(".cats2").addEventListener("click",ev=>{const s=cfg();
+  const rn=ev.target.closest("[data-cs]"),rm=ev.target.closest("[data-cr]");
+  if(rn){const [t,i]=rn.dataset.cs.split("|"),inp=document.querySelector(`[data-ct="${t}"][data-ci="${i}"]`),old=s.cats[t][+i],nw=inp.value.trim().slice(0,40);
+    if(!nw||nw===old)return;if(s.cats[t].includes(nw))return toast("That category already exists");
+    s.cats[t][+i]=nw;let n=0;for(const e of entries)if(e.type===t&&e.cat===old){e.cat=nw;n++}
+    if(s.budgets[old]){s.budgets[nw]=s.budgets[old];delete s.budgets[old]}for(const r of s.recurring)if(r.cat===old)r.cat=nw;
+    setType(type);saveSettings();toast(`Renamed. ${n} entr${n===1?"y":"ies"} updated.`)}
+  if(rm){const [t,i]=rm.dataset.cr.split("|");const c=s.cats[t][+i];if(s.cats[t].length<=1)return toast("Keep at least one category");
+    s.cats[t].splice(+i,1);delete s.budgets[c];setType(type);saveSettings();toast(`Removed ${c}. Old entries keep it.`)}});
+for(const t of ["out","in"])$("catAdd_"+t).onclick=()=>{const inp=$("catNew_"+t),v=inp.value.trim().slice(0,40);if(!v)return;const s=cfg();
+  if(s.cats[t].includes(v))return toast("That category already exists");s.cats[t].push(v);inp.value="";setType(type);saveSettings();toast("Added "+v)};
+$("quick").addEventListener("click",ev=>{const b=ev.target.closest(".qb");if(!b)return;if(editId)resetForm();setType(b.dataset.t);
+  if(![...$("cat").options].some(o=>o.value===b.dataset.c))$("cat").insertAdjacentHTML("beforeend",`<option>${esc(b.dataset.c)}</option>`);
+  $("cat").value=b.dataset.c;$("date").value=today();$("amt").value="";$("amt").focus();
+  for(const q of $("quick").querySelectorAll(".qb"))q.classList.toggle("on",q===b)});
+$("gEdit").addEventListener("click",ev=>{ev.stopPropagation();const d=$("mGoal");d.open=true;d.scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"center"});$("gIn").focus()});
 
 setType("out");$("date").value=today();render();showLock();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});

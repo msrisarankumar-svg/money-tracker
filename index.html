@@ -37,6 +37,10 @@
 <div class="uf"><span class="cn tl">NET</span><div class="ov"><b id="fNet" class="">$0.00</b><span class="kl" id="lNet">Left over this month</span></div><span class="cn br">NET</span></div>
 <div class="ub"><span class="cn tl">NET</span><span class="kd" id="dNet"></span><svg class="spark" id="sNet" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
 </div></div>
+<div class="uc purple" id="kGoal" role="button" tabindex="0" aria-pressed="false" aria-label="Saving goal, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">GOAL</span><div class="ov"><b id="fGoal" class="sm">$0 / $2,500</b><span class="kl">Saved this month</span></div><span class="cn br">GOAL</span></div>
+<div class="ub"><span class="cn tl">GOAL</span><div class="gbar"><i id="gFill"></i></div><b class="rate" id="gTxt"></b><span class="bh" id="gSub"></span><button class="rbtn" id="gEdit" type="button">Edit goal</button></div>
+</div></div>
 <div class="uc orange" id="kInr" role="button" tabindex="0" aria-pressed="false" aria-label="Savings in rupees, tap to flip"><div class="ui">
 <div class="uf"><span class="cn tl">₹</span><div class="ov"><b id="fInr">₹0</b><span class="kl">Savings in INR</span></div><span class="cn br">₹</span></div>
 <div class="ub"><span class="cn tl">₹</span><b class="rate" id="rInr">Getting rate…</b><span class="kd" id="nInr"></span><span class="bh" id="uInr"></span><button class="rbtn" id="refInr" type="button">Refresh rate</button></div>
@@ -66,6 +70,10 @@
       <p class="note" id="calN"></p>
     </div>
     <div class="card">
+      <h2>Budgets this month</h2>
+      <div id="bud"></div>
+    </div>
+    <div class="card">
       <h2>Where it went</h2>
       <div class="donutw"><svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Spending by category"></svg><div class="dc"><b id="dTot">$0.00</b><span id="dLab">spent</span></div></div>
       <div id="legend" class="legend"></div>
@@ -80,6 +88,7 @@
   <div class="grid">
     <div class="card">
       <h2 id="formTitle">Add an entry</h2>
+      <div class="quick" id="quick" aria-label="Quick add"></div>
       <form id="f" autocomplete="off">
         <div class="seg" role="group" aria-label="Type">
           <button type="button" class="bo" id="tOut" aria-pressed="true">Expense</button>
@@ -111,6 +120,35 @@
     </div>
   </div>
 </main>
+<section class="wrap manage">
+<h2 class="mh">Plan and settings</h2>
+<details class="card" id="mGoal"><summary>Monthly saving goal</summary>
+<p class="note">How much you want left over each month after expenses.</p>
+<div class="acts"><label class="grow">Goal per month ($)<input id="gIn" inputmode="decimal"></label><button class="btn" id="gSave" type="button">Save goal</button></div>
+</details>
+<details class="card"><summary>Budgets</summary>
+<p class="note">Set a monthly limit for any category. Leave blank for no budget. You'll get a warning at 80% and when you go over.</p>
+<div class="blist" id="budList"></div>
+<button class="btn" id="budSave" type="button">Save budgets</button>
+</details>
+<details class="card"><summary>Recurring entries</summary>
+<p class="note">Things that repeat, like rent, salary, phone or gym. They add themselves on the due date each time you open the app. Past dates are filled in too.</p>
+<div id="recList"></div>
+<div class="rform">
+<div class="seg2"><label>Type<select id="rType"><option value="out">Expense</option><option value="in">Income</option></select></label><label>Category<select id="rCat"></select></label></div>
+<div class="seg2"><label>Amount ($)<input id="rAmt" inputmode="decimal" placeholder="0.00"></label><label>Repeats<select id="rFreq"><option value="monthly">Every month</option><option value="fortnightly">Every 2 weeks</option><option value="weekly">Every week</option></select></label></div>
+<div class="seg2"><label>First date<input id="rStart" type="date"></label><label>Note<input id="rNote" maxlength="80" placeholder="Optional"></label></div>
+<button class="btn" id="rAdd" type="button">Add recurring entry</button>
+</div>
+</details>
+<details class="card"><summary>Categories</summary>
+<div class="cats2">
+<h3>Expense categories</h3><div id="catList_out"></div><div class="acts"><input id="catNew_out" placeholder="New expense category" aria-label="New expense category"><button class="btn" id="catAdd_out" type="button">Add</button></div>
+<h3>Income categories</h3><div id="catList_in"></div><div class="acts"><input id="catNew_in" placeholder="New income category" aria-label="New income category"><button class="btn" id="catAdd_in" type="button">Add</button></div>
+</div>
+<p class="note">Renaming also updates your past entries. Removing a category keeps old entries as they are.</p>
+</details>
+</section>
 <section class="wrap"><details class="card"><summary>Import entries from CSV</summary>
 <p class="note">Paste CSV with a first line of Date, Type, Category, Amount, Note (the Copy as CSV button in your old tracker gives exactly this), or pick a CSV file. Duplicates are skipped.</p>
 <textarea id="imptext" rows="5" aria-label="CSV to import"></textarea>
