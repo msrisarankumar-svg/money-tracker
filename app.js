@@ -136,12 +136,21 @@ function render(){
 let actx=null,sMode=localStorage.getItem("fin.sound2")||(localStorage.getItem("fin.sound")==="off"?"off":"voice"),soundOn=sMode!=="off",primed=false;
 const SM={voice:"Voice on",chime:"Chime only",off:"Sound off"};
 function setSoundBtn(){$("snd").textContent=SM[sMode];$("snd").setAttribute("aria-pressed",soundOn)}
-const LINES={in:["Payment received! {a}.","Cha-ching! {a} just landed.","Payment received. {a}. Nice one!","Money in! {a}. Look at you go."],
-  out:["{a} debited.","Debited! {a}. Your wallet felt that one.","{a} debited. Bye bye, money!","Debited. {a}. Spend wisely, legend."]};
-const spoken=c=>{const d=Math.floor(c/100),ct=c%100;return d+" dollar"+(d===1?"":"s")+(ct?" and "+ct+" cent"+(ct===1?"":"s"):"")};
-function say(e){if(sMode!=="voice"||!window.speechSynthesis)return;try{speechSynthesis.cancel();const l=LINES[e.type];
-  const u=new SpeechSynthesisUtterance(l[Math.floor(Math.random()*l.length)].replace("{a}",spoken(e.amt)));u.lang="en-AU";u.rate=1.04;u.pitch=e.type==="in"?1.15:0.95;
-  const v=speechSynthesis.getVoices().find(v=>v.lang==="en-AU"||v.lang==="en_AU");if(v)u.voice=v;speechSynthesis.speak(u)}catch{}}
+const LINES={in:["Payment received. {a}.","Payment received. {a}. Cha-ching!","Payment received. {a}. Money is coming in, nice one!","Payment received. {a}. Look at you go!"],
+  out:["{a} debited.","{a} debited. Your wallet felt that one.","{a} debited. Bye bye, money!","{a} debited. Spend wisely, legend."]};
+const spoken=c=>{const d=Math.floor(c/100),ct=c%100;return d.toLocaleString("en-AU")+" dollar"+(d===1?"":"s")+(ct?" and "+ct+" cent"+(ct===1?"":"s"):"")};
+let voice=null;
+function pickVoice(){try{const vs=speechSynthesis.getVoices();const pref=["Karen","Samantha","Lee","Daniel","Moira","Catherine"];
+  voice=vs.find(v=>/en[-_]AU/.test(v.lang)&&v.localService)||pref.map(n=>vs.find(v=>v.name.startsWith(n))).find(Boolean)||vs.find(v=>/^en/.test(v.lang))||null}catch{}}
+if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener?.("voiceschanged",pickVoice)}
+function say(e){if(sMode!=="voice"||!window.speechSynthesis)return false;try{
+  if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();
+  if(!voice)pickVoice();const l=LINES[e.type];
+  const u=new SpeechSynthesisUtterance(l[Math.floor(Math.random()*l.length)].replace("{a}",spoken(e.amt)));
+  u.lang=voice?.lang||"en-AU";if(voice)u.voice=voice;u.rate=0.98;u.pitch=1;u.volume=1;
+  let started=false;u.onstart=()=>started=true;
+  setTimeout(()=>{if(!started&&!speechSynthesis.speaking)toast("The voice didn't play. Check the silent switch is off and the volume is up.")},2500);
+  speechSynthesis.resume?.();speechSynthesis.speak(u);return true}catch{return false}}
 let alertT;
 function showAlert(e){const el=$("alert");el.className="alert "+e.type;$("aT").textContent=e.type==="in"?"Payment received":"Debited";
   $("aS").textContent=e.cat+(e.note?" · "+e.note:"");$("aA").textContent=(e.type==="in"?"+":"−")+money(e.amt);
@@ -153,13 +162,13 @@ function ctx(){if(!actx){actx=new (window.AudioContext||window.webkitAudioContex
   try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}}
   if(actx.state!=="running")actx.resume?.();return actx}
 // iPhone only allows sound after a tap: wake the audio on the first touch, with a silent blip
-addEventListener("pointerdown",function wake(){try{if(!soundOn)return;if(!primed&&sMode==="voice"&&window.speechSynthesis){primed=true;const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}const c=ctx();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch{}},{passive:true});
+addEventListener("pointerdown",function wake(){try{if(!soundOn)return;if(sMode==="voice"){if(!primed&&window.speechSynthesis){primed=true;const u=new SpeechSynthesisUtterance(" ");u.volume=0;speechSynthesis.speak(u)}return}const c=ctx();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch{}},{passive:true});
 async function play(kind){if(!soundOn)return;try{const c=ctx();if(c.state!=="running")await Promise.race([c.resume(),new Promise(r=>setTimeout(r,300))]);
   const t=c.currentTime+0.02;
   if(kind==="in"){tone(988,t,0.12,"square",0.12);tone(1319,t+0.09,0.35,"square",0.12);tone(2637,t+0.09,0.25,"sine",0.06)}
   else{tone(660,t,0.18,"triangle",0.25,520);tone(440,t+0.14,0.3,"triangle",0.22,330)}}catch{}}
 function floatAmt(e){const s=document.createElement("span");s.className="float "+e.type;s.textContent=(e.type==="in"?"+":"−")+money(e.amt);$("save").parentElement.appendChild(s);
-  setTimeout(()=>s.remove(),1300);const f=$(e.type==="in"?"fIn":"fOut");f.classList.remove("pop");void f.offsetWidth;f.classList.add("pop")}
+  setTimeout(()=>s.remove(),1300);const f=$(e.type==="in"?"fIn":"fOut");const uc=f.closest(".uc");if(uc){uc.classList.remove("pulse");void uc.offsetWidth;uc.classList.add("pulse")}}
 
 function toast(t,undo){$("tmsg").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";clearTimeout(toastT);toastT=setTimeout(()=>$("toast").style.display="none",6000)}
 
@@ -171,7 +180,7 @@ $("f").addEventListener("submit",ev=>{ev.preventDefault();
   if(!Number.isFinite(a)||a<=0){$("amt").focus();toast("Enter an amount above zero");return}
   const old=editId&&entries.find(x=>x.id===editId);
   const e={id:editId||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),type,amt:a,cat:$("cat").value,date:$("date").value||today(),note:$("note").value.trim(),ts:old?old.ts:Date.now()};
-  if(!old){say(e);play(e.type);floatAmt(e);showAlert(e)}else toast("Entry updated");put(e);month=ymOf(e.date);year=e.date.slice(0,4);resetForm();$("amt").focus()});
+  if(!old){if(!say(e))play(e.type);floatAmt(e);showAlert(e)}else toast("Entry updated");put(e);month=ymOf(e.date);year=e.date.slice(0,4);resetForm();$("amt").focus()});
 $("cancel").onclick=resetForm;
 $("delE").onclick=()=>{const e=entries.find(x=>x.id===editId);if(!e)return;lastDel=e;resetForm();del(e.id);toast("Entry deleted",true)};
 $("rows").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
@@ -189,11 +198,13 @@ $("vY").onclick=()=>{if(view!=="year"){view="year";year=month.slice(0,4);pick=nu
 const pickCat=c=>{catF=catF===c?"":c;render();if(catF)$("rows").closest(".card").scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})};
 $("legend").addEventListener("click",ev=>{const b=ev.target.closest(".lg");if(b)pickCat(b.dataset.c)});
 $("donut").addEventListener("click",ev=>{const c=ev.target.closest(".seg");if(c)pickCat(c.dataset.c)});
+document.querySelector(".kpis").addEventListener("click",ev=>{const c=ev.target.closest(".uc");if(c){c.classList.toggle("flip");c.setAttribute("aria-pressed",c.classList.contains("flip"))}});
+document.querySelector(".kpis").addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches(".uc")){ev.preventDefault();ev.target.click()}});
 $("chipX").onclick=()=>{catF="";dayF="";render()};
 $("cal").addEventListener("click",ev=>{const b=ev.target.closest(".day");if(!b)return;
   if(b.dataset.m){month=b.dataset.m;view="month";pick=null;dayF="";return render()}
   dayF=dayF===b.dataset.k?"":b.dataset.k;render();if(dayF)$("rows").closest(".card").scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})});
-$("snd").onclick=()=>{sMode=sMode==="voice"?"chime":sMode==="chime"?"off":"voice";soundOn=sMode!=="off";try{localStorage.setItem("fin.sound2",sMode)}catch{}setSoundBtn();if(soundOn){play("in");if(sMode==="voice")say({type:"in",amt:100})}};setSoundBtn();
+$("snd").onclick=()=>{sMode=sMode==="voice"?"chime":sMode==="chime"?"off":"voice";soundOn=sMode!=="off";try{localStorage.setItem("fin.sound2",sMode)}catch{}setSoundBtn();if(soundOn){if(!say({type:"in",amt:420000}))play("in")}};setSoundBtn();
 $("q").addEventListener("input",render);$("ft").addEventListener("change",render);
 function csv(){const c=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return "Date,Type,Category,Amount,Note\n"+[...entries].sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.date,e.type==="in"?"Income":"Expense",e.cat,(e.type==="in"?"":"-")+(e.amt/100).toFixed(2),e.note].map(c).join(",")).join("\n")}

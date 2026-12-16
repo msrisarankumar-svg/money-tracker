@@ -21,12 +21,25 @@
   <div class="top"><p class="kick" id="kick">Your money, all figures in AUD</p><span class="tb"><button class="btn ghost" id="snd" aria-pressed="true">Sound on</button><button class="btn ghost" id="lockBtn">Lock</button></span></div>
   <h1 id="headline">Where your money went</h1>
   <div class="kpis">
-<div class="kpi" id="kBal"><span class="kl" id="lBal">Balance, all time</span><b id="fBal" class="">$0.00</b><span class="kd" id="dBal"></span><svg class="spark " id="sBal" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-<div class="kpi" id="kIn"><span class="kl" id="lIn">Money in this month</span><b id="fIn" class="in">$0.00</b><span class="kd" id="dIn"></span><svg class="spark in" id="sIn" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-<div class="kpi" id="kOut"><span class="kl" id="lOut">Money out this month</span><b id="fOut" class="out">$0.00</b><span class="kd" id="dOut"></span><svg class="spark out" id="sOut" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-<div class="kpi" id="kNet"><span class="kl" id="lNet">Left over this month</span><b id="fNet" class="">$0.00</b><span class="kd" id="dNet"></span><svg class="spark " id="sNet" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg></div>
-<div class="kpi" id="wed" hidden><span class="kl">Marriage spending so far</span><b id="fWed" class="out">$0.00</b><span class="kd">Until 31 March</span></div>
+<div class="uc blue" id="kBal" role="button" tabindex="0" aria-pressed="false" aria-label="Balance, all time, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">BAL</span><div class="ov"><b id="fBal" class="">$0.00</b><span class="kl" id="lBal">Balance, all time</span></div><span class="cn br">BAL</span></div>
+<div class="ub"><span class="cn tl">BAL</span><span class="kd" id="dBal"></span><svg class="spark" id="sBal" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
+</div></div>
+<div class="uc green" id="kIn" role="button" tabindex="0" aria-pressed="false" aria-label="Money in this month, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">IN</span><div class="ov"><b id="fIn" class="">$0.00</b><span class="kl" id="lIn">Money in this month</span></div><span class="cn br">IN</span></div>
+<div class="ub"><span class="cn tl">IN</span><span class="kd" id="dIn"></span><svg class="spark" id="sIn" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
+</div></div>
+<div class="uc red" id="kOut" role="button" tabindex="0" aria-pressed="false" aria-label="Money out this month, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">OUT</span><div class="ov"><b id="fOut" class="">$0.00</b><span class="kl" id="lOut">Money out this month</span></div><span class="cn br">OUT</span></div>
+<div class="ub"><span class="cn tl">OUT</span><span class="kd" id="dOut"></span><svg class="spark" id="sOut" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
+</div></div>
+<div class="uc yellow" id="kNet" role="button" tabindex="0" aria-pressed="false" aria-label="Left over this month, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">NET</span><div class="ov"><b id="fNet" class="">$0.00</b><span class="kl" id="lNet">Left over this month</span></div><span class="cn br">NET</span></div>
+<div class="ub"><span class="cn tl">NET</span><span class="kd" id="dNet"></span><svg class="spark" id="sNet" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
+</div></div>
+<div class="uc wild" id="wed" hidden><div class="ui"><div class="uf"><span class="cn tl">W</span><div class="ov"><b id="fWed">$0.00</b><span class="kl">Marriage so far</span></div><span class="cn br">W</span></div></div></div>
 </div>
+<p class="hint">Tap a card to flip it and see the trend.</p>
 </header>
 
 <main class="wrap">
