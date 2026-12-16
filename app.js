@@ -93,7 +93,7 @@ function render(){
   $("chip").hidden=!catF;$("chipT").textContent=catF;
   const rows=per.filter(e=>(!ft||e.type===ft)&&(!catF||e.cat===catF||(catF==="All others"&&!cl.slice(0,7).some(x=>x[0]===e.cat)&&e.type==="out"))&&(!q||(e.note+" "+e.cat).toLowerCase().includes(q))).reverse();
   $("rows").innerHTML=rows.map(e=>{const d=new Date(e.date+"T00:00");
-    return `<tr><td>${d.getDate()} ${MN[d.getMonth()]}</td><td>${esc(e.cat)}${e.note?`<small>${esc(e.note)}</small>`:""}</td><td class="n ${e.type}">${e.type==="in"?"+":"−"}${money(e.amt)}</td><td class="n">${money(bal[e.id])}</td><td class="n"><button class="ib" data-e="${esc(e.id)}">Edit</button><button class="ib" data-d="${esc(e.id)}">Delete</button></td></tr>`}).join("");
+    return `<tr><td>${d.getDate()} ${MN[d.getMonth()]}</td><td>${esc(e.cat)}${e.note?`<small>${esc(e.note)}</small>`:""}</td><td class="n ${e.type}">${e.type==="in"?"+":"−"}${money(e.amt)}</td><td class="n">${money(bal[e.id])}</td><td class="n"><button class="ib" data-e="${esc(e.id)}" aria-label="Edit ${esc(e.cat)} ${money(e.amt)}">Edit</button><button class="ib del" data-d="${esc(e.id)}" aria-label="Delete ${esc(e.cat)} ${money(e.amt)}">Delete</button></td></tr>`}).join("");
   const em=$("empty");em.hidden=!!rows.length;
   em.textContent=!loaded?"Loading your entries…":!entries.length?"No entries yet. Add your first income or expense using the form.":q||ft||catF?"Nothing matches those filters.":"No entries in "+perLabel()+".";
 }
@@ -110,7 +110,7 @@ function floatAmt(e){const s=document.createElement("span");s.className="float "
 
 function toast(t,undo){$("tmsg").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";clearTimeout(toastT);toastT=setTimeout(()=>$("toast").style.display="none",6000)}
 
-function resetForm(){editId=null;$("formTitle").textContent="Add an entry";$("cancel").hidden=true;$("amt").value="";$("note").value="";$("date").value=today();setType(type)}
+function resetForm(){editId=null;$("delE").hidden=true;$("formTitle").textContent="Add an entry";$("cancel").hidden=true;$("amt").value="";$("note").value="";$("date").value=today();setType(type)}
 
 $("tIn").onclick=()=>setType("in");$("tOut").onclick=()=>setType("out");
 $("f").addEventListener("submit",ev=>{ev.preventDefault();
@@ -120,10 +120,11 @@ $("f").addEventListener("submit",ev=>{ev.preventDefault();
   const e={id:editId||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),type,amt:a,cat:$("cat").value,date:$("date").value||today(),note:$("note").value.trim(),ts:old?old.ts:Date.now()};
   if(!old){play(e.type);floatAmt(e)}put(e);month=ymOf(e.date);year=e.date.slice(0,4);toast(old?"Entry updated":(type==="in"?"Income added":"Expense added"));resetForm();$("amt").focus()});
 $("cancel").onclick=resetForm;
+$("delE").onclick=()=>{const e=entries.find(x=>x.id===editId);if(!e)return;lastDel=e;resetForm();del(e.id);toast("Entry deleted",true)};
 $("rows").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.dataset.d){const e=entries.find(x=>x.id===b.dataset.d);if(!e)return;lastDel=e;del(e.id);toast("Entry deleted",true)}
   if(b.dataset.e){const e=entries.find(x=>x.id===b.dataset.e);if(!e)return;editId=e.id;setType(e.type);if(![...$("cat").options].some(o=>o.value===e.cat))$("cat").insertAdjacentHTML("afterbegin",`<option>${esc(e.cat)}</option>`);$("cat").value=e.cat;$("amt").value=(e.amt/100).toFixed(2);$("date").value=e.date;$("note").value=e.note;
-    $("formTitle").textContent="Edit entry";$("cancel").hidden=false;$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});$("amt").focus()}});
+    $("formTitle").textContent="Edit entry";$("cancel").hidden=false;$("delE").hidden=false;$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});$("amt").focus()}});
 $("undo").onclick=()=>{if(lastDel){play(lastDel.type);put(lastDel);lastDel=null}$("toast").style.display="none"};
 $("chart").addEventListener("click",ev=>{const b=ev.target.closest(".mon");if(!b)return;const k=$("chart")._cols[+b.dataset.i].k;pick=pick===k?null:k;render()});
 $("readout").addEventListener("click",ev=>{const b=ev.target.closest("#openM");if(b){month=b.dataset.m;view="month";pick=null;render()}});
@@ -163,7 +164,7 @@ function status(t){$("status").textContent=t}
 
 /* ---- Face ID passkey (WebAuthn PRF) ---- */
 async function prfKey(credId,salt){
-  const a=await navigator.credentials.get({publicKey:{challenge:rand(32),allowCredentials:[{type:"public-key",id:credId}],userVerification:"required",timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const a=await navigator.credentials.get({publicKey:{challenge:rand(32),allowCredentials:[{type:"public-key",id:credId}],userVerification:"required",timeout:120000,extensions:{prf:{eval:{first:salt}}}}});
   const r=a.getClientExtensionResults().prf?.results?.first;if(!r)return null;
   const base=await crypto.subtle.importKey("raw",r,"HKDF",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:te.encode("money-tracker-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
@@ -182,17 +183,30 @@ async function opened(k){key=k;entries=await decryptAll(k);loaded=true;lk.hidden
   const a=getAuth();status(a.mode==="passkey"?"Encrypted on this phone, unlocked with Face ID. Locks after 1 minute away.":"Encrypted on this phone, unlocked with your passcode. Locks after 1 minute away.");
   month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.()}
 
+const prfToKey=async r=>{const base=await crypto.subtle.importKey("raw",r,"HKDF",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:te.encode("money-tracker-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])};
+const faceErr=(e,what)=>e?.name==="NotAllowedError"?`Face ID didn't go through (cancelled, timed out or not recognised). Tap ${what} to try again.`:
+  e?.name==="InvalidStateError"?"This phone already has a passkey for this app. Tap Unlock instead.":
+  e?.message==="noprf"?"This phone's passkeys can't lock data (needs iOS 18 or later). Use a passcode instead.":`Face ID had a problem (${e?.name||"error"}). Tap ${what} to try again.`;
+let pendingSetup=null;
+async function finishSetup(credId,salt,k){
+  localStorage.setItem(AK,JSON.stringify({mode:"passkey",cred:b64(credId),salt:b64(salt)}));pendingSetup=null;
+  key=k;entries=[];await doPersist();await opened(k)}
 $("setPasskey").onclick=async()=>{
   if(!window.PublicKeyCredential){lockMsg("This browser can't use passkeys. Use a passcode instead.",true);return}
-  try{lockMsg("Follow the Face ID prompts (there are two).");
+  try{
+    if(pendingSetup){const {id,salt}=pendingSetup;const k=await prfKey(id,salt);if(!k)throw new Error("noprf");return finishSetup(id,salt,k)}
+    lockMsg("Look at your phone to set up Face ID.");const salt=rand(32);
     const cred=await navigator.credentials.create({publicKey:{challenge:rand(32),rp:{name:"Money tracker"},user:{id:rand(16),name:"Money tracker",displayName:"Money tracker"},
-      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],timeout:60000,
-      authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",requireResidentKey:true,userVerification:"required"},extensions:{prf:{}}}});
-    const salt=rand(32);const k=await prfKey(cred.rawId,salt);
-    if(!k){lockMsg("This phone's passkeys can't lock data yet (needs iOS 18 or later). Use a passcode instead.",true);return}
-    localStorage.setItem(AK,JSON.stringify({mode:"passkey",cred:b64(cred.rawId),salt:b64(salt)}));
-    key=k;entries=[];await doPersist();await opened(k)}
-  catch(e){lockMsg(e?.name==="NotAllowedError"?"Face ID was cancelled. Try again.":"Couldn't set up Face ID ("+(e?.name||"error")+").",true)}};
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],timeout:120000,
+      authenticatorSelection:{authenticatorAttachment:"platform",residentKey:"required",requireResidentKey:true,userVerification:"required"},extensions:{prf:{eval:{first:salt}}}}});
+    const ext=cred.getClientExtensionResults().prf;
+    if(ext?.results?.first)return finishSetup(cred.rawId,salt,await prfToKey(ext.results.first));
+    if(ext&&ext.enabled===false)throw new Error("noprf");
+    // iPhone needs a second Face ID check, and it must come from a fresh tap
+    pendingSetup={id:cred.rawId,salt};$("setPasskey").textContent="Finish setup with Face ID";
+    lockMsg("Almost done. Tap Finish setup to confirm with Face ID once more.")}
+  catch(e){lockMsg(faceErr(e,pendingSetup?"Finish setup":"Use Face ID"),true)}};
 $("setPin").onclick=async()=>{const p=$("spin").value.trim();
   if(!/^\d{6,}$/.test(p)){lockMsg("Use at least 6 digits.",true);return}
   lockMsg("Securing…");const salt=rand(16),iter=600000;const k=await pinKey(p,salt,iter);
@@ -200,12 +214,12 @@ $("setPin").onclick=async()=>{const p=$("spin").value.trim();
   key=k;entries=[];await doPersist();await opened(k)};
 $("unlockBtn").onclick=async()=>{const a=getAuth();if(!a)return showLock();
   const fails=+(localStorage.getItem("fin.fails")||0),until=+(localStorage.getItem("fin.wait")||0);
-  if(Date.now()<until){lockMsg("Too many tries. Wait "+Math.ceil((until-Date.now())/1000)+" seconds.",true);return}
+  if(a.mode==="pin"&&Date.now()<until){lockMsg("Too many tries. Wait "+Math.ceil((until-Date.now())/1000)+" seconds.",true);return}
   try{let k;
-    if(a.mode==="passkey"){k=await prfKey(unb64(a.cred),unb64(a.salt));if(!k)throw new Error("noprf")}
+    if(a.mode==="passkey"){lockMsg("Look at your phone…");k=await prfKey(unb64(a.cred),unb64(a.salt));if(!k)throw new Error("noprf")}
     else{lockMsg("Checking…");k=await pinKey($("lpin").value.trim(),unb64(a.salt),a.iter)}
     await decryptAll(k);localStorage.removeItem("fin.fails");$("lpin").value="";await opened(k)}
-  catch(e){if(e?.name==="NotAllowedError"){lockMsg("Face ID was cancelled. Tap to try again.",true);return}
+  catch(e){if(a.mode==="passkey"){lockMsg(faceErr(e,"Unlock"),true);return}
     const f=fails+1;localStorage.setItem("fin.fails",f);if(f>=5)localStorage.setItem("fin.wait",Date.now()+Math.min(3600,30*2**(f-5))*1000);
     lockMsg(a.mode==="pin"?"Wrong passcode.":"Couldn't unlock with that passkey.",true)}};
 $("lpin").addEventListener("keydown",e=>{if(e.key==="Enter")$("unlockBtn").click()});
