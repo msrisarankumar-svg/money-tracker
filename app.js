@@ -82,6 +82,8 @@ function render(){
    chipD("dBal",c5.bal,c4.bal,true,true);chipD("dIn",c5.in,c4.in,true);chipD("dOut",c5.out,c4.out,false);chipD("dNet",c5.in-c5.out,c4.in-c4.out,true,true);
    spark("sBal",P.map(p=>pv[p].bal));spark("sIn",P.map(p=>pv[p].in));spark("sOut",P.map(p=>pv[p].out));spark("sNet",P.map(p=>pv[p].in-pv[p].out));
    $("lBal").textContent="Balance, all time"}
+  {const rc=[...entries].sort((a,b)=>b.ts-a.ts).slice(0,5);
+   $("recent").innerHTML=rc.length?`<h3>Recently added</h3>`+rc.map(e=>{const d=new Date(e.date+"T00:00");return `<div class="rcl"><div><b class="${e.type}">${e.type==="in"?"+":"−"}${money(e.amt)}</b> ${esc(e.cat)}<small>${d.getDate()} ${MN[d.getMonth()]}${e.note?" · "+esc(e.note):""}</small></div><button class="sb" type="button" data-e="${esc(e.id)}">Edit</button><button class="sb del" type="button" data-d="${esc(e.id)}">Delete</button></div>`}).join(""):""}
   renderInr(run,net,lbl);renderGoal(net,view==="year");renderBudgets();renderQuick();
   $("wed").hidden=!(today()<=WED_END||wed);$("fWed").textContent=money(wed);
   $("lIn").textContent="Money in "+lbl;$("lOut").textContent="Money out "+lbl;$("lNet").textContent=(net<0?"Overspent ":"Left over ")+lbl;
@@ -177,7 +179,7 @@ let alertT;
 function showAlert(e,warn){const el=$("alert");el.className="alert "+e.type;$("aT").textContent=e.type==="in"?"Payment received":"Debited";
   $("aS").textContent=warn||e.cat+(e.note?" · "+e.note:"");el.classList.toggle("warn",!!warn);$("aA").textContent=(e.type==="in"?"+":"−")+money(e.amt);
   $("aIc").innerHTML=e.type==="in"?'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
-  el.hidden=false;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(alertT);alertT=setTimeout(()=>el.classList.remove("show"),2800)}
+  el.hidden=false;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");clearTimeout(alertT);alertT=setTimeout(()=>el.classList.remove("show"),5000);el.dataset.id=e.id}
 function tone(f,t0,d,typ,vol,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=typ;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+0.02)}
 function ctx(){if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();
@@ -205,10 +207,11 @@ $("f").addEventListener("submit",ev=>{ev.preventDefault();
   if(!old){const w=budgetWarn(e);if(!say(e,w))play(e.type);floatAmt(e);showAlert(e,w)}else toast("Entry updated");put(e);month=ymOf(e.date);year=e.date.slice(0,4);resetForm();$("amt").focus()});
 $("cancel").onclick=resetForm;
 $("delE").onclick=()=>{const e=entries.find(x=>x.id===editId);if(!e)return;lastDel=e;resetForm();del(e.id);toast("Entry deleted",true)};
-$("rows").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
+const rowAct=ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.dataset.d){const e=entries.find(x=>x.id===b.dataset.d);if(!e)return;lastDel=e;del(e.id);toast("Entry deleted",true)}
   if(b.dataset.e){const e=entries.find(x=>x.id===b.dataset.e);if(!e)return;editId=e.id;setType(e.type);if(![...$("cat").options].some(o=>o.value===e.cat))$("cat").insertAdjacentHTML("afterbegin",`<option>${esc(e.cat)}</option>`);$("cat").value=e.cat;$("amt").value=(e.amt/100).toFixed(2);$("date").value=e.date;$("note").value=e.note;
-    $("formTitle").textContent="Edit entry";$("cancel").hidden=false;$("delE").hidden=false;$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});$("amt").focus()}});
+    $("formTitle").textContent="Edit entry";$("cancel").hidden=false;$("delE").hidden=false;$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});$("amt").focus()}};
+$("rows").addEventListener("click",rowAct);$("recent").addEventListener("click",rowAct);
 $("undo").onclick=()=>{if(lastDel){play(lastDel.type);put(lastDel);lastDel=null}$("toast").style.display="none"};
 $("chart").addEventListener("click",ev=>{const b=ev.target.closest(".mon");if(!b)return;const k=$("chart")._cols[+b.dataset.i].k;pick=pick===k?null:k;render()});
 $("readout").addEventListener("click",ev=>{const b=ev.target.closest("#openM");if(b){month=b.dataset.m;view="month";pick=null;render()}});
@@ -224,6 +227,7 @@ document.querySelector(".kpis").addEventListener("click",ev=>{const c=ev.target.
 document.querySelector(".kpis").addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches(".uc")){ev.preventDefault();ev.target.click()}});
 $("refInr").addEventListener("click",ev=>{ev.stopPropagation();getRate(true)});
 $("bkNow").onclick=()=>$("share").click();$("bkLater").onclick=()=>{try{localStorage.setItem("fin.snooze",Date.now()+3*DAY)}catch{}$("bk").hidden=true};
+$("aUndo").onclick=()=>{const id=$("alert").dataset.id,e=entries.find(x=>x.id===id);$("alert").classList.remove("show");if(!e)return;lastDel=e;del(id);toast("Entry removed",true)};
 $("chipX").onclick=()=>{catF="";dayF="";render()};
 $("cal").addEventListener("click",ev=>{const b=ev.target.closest(".day");if(!b)return;
   if(b.dataset.m){month=b.dataset.m;view="month";pick=null;dayF="";return render()}

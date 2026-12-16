@@ -107,6 +107,7 @@
         </div>
       </form>
       <p id="status"></p>
+      <div class="recent" id="recent"></div>
     </div>
     <div class="card">
       <div class="ehead"><h2>Entries</h2><button class="btn ghost" id="copy">Copy as CSV</button><button class="btn ghost" id="share">Share CSV</button></div>
@@ -167,7 +168,7 @@
 <div id="eraseBox" hidden><p class="note">Without Face ID or the passcode, your entries can't be decrypted by anyone, including you. You can erase everything and start again. Type ERASE to confirm.</p>
 <div class="acts"><input id="etext" aria-label="Type ERASE"><button class="btn" id="eraseBtn" type="button">Erase all</button></div></div></div>
 </div></div>
-<div id="alert" class="alert" hidden role="status"><i id="aIc"></i><div class="at"><b id="aT"></b><span id="aS"></span></div><strong id="aA"></strong></div>
+<div id="alert" class="alert" hidden role="status"><i id="aIc"></i><div class="at"><b id="aT"></b><span id="aS"></span></div><strong id="aA"></strong><button class="aundo" id="aUndo" type="button">Undo</button></div>
 <div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
 
 <script src="app.js"></script>

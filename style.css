@@ -272,3 +272,11 @@ td .ib{min-height:44px;padding:0 10px}
 .cats2 h3{font-size:16px;margin:14px 0 6px}
 .cline{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center;margin-bottom:4px}
 .alert.warn .at span{color:var(--c-red);font-weight:700;white-space:normal}
+
+.alert{grid-template-columns:40px minmax(0,1fr) auto auto}
+.aundo{background:var(--ink);color:var(--bg);border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:700;min-height:36px;padding:0 12px;cursor:pointer}
+.recent h3{font-size:16px;margin:16px 0 6px}
+.rcl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.rcl small{display:block;color:var(--mute);font-size:13px}
+.sb{min-height:40px;padding:0 12px;border-radius:8px;border:2px solid var(--line);background:var(--field);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.sb.del,td .ib.del{border:2px solid var(--c-red);color:var(--c-red);border-radius:8px;text-decoration:none;min-height:40px}
