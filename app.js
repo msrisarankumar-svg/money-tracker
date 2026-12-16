@@ -41,6 +41,18 @@ const short=c=>{const d=c/100;return d>=1e6?"$"+(d/1e6).toFixed(1).replace(/\.0$
 function spark(id,vals){const svg=$(id);if(!svg)return;const mn=Math.min(...vals),mx=Math.max(...vals),r=mx-mn||1;
   const pts=vals.map((v,i)=>[i/(vals.length-1)*100,27-((v-mn)/r)*24]);const d=pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
   svg.innerHTML=`<polyline points="0,30 ${d} 100,30" class="area"></polyline><polyline points="${d}" class="ln"></polyline><circle cx="${pts[5][0]}" cy="${pts[5][1]}" r="2.6"></circle>`}
+const inr=new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0});
+let fx=(()=>{try{return JSON.parse(localStorage.getItem("fin.fx")||"null")}catch{return null}})(),fxBusy=false;
+async function getRate(force){if(fxBusy)return;if(!force&&fx&&Date.now()-fx.at<6*3600e3)return;fxBusy=true;$("uInr").textContent="Updating…";
+  const src=[["https://api.frankfurter.dev/v1/latest?base=AUD&symbols=INR",j=>j.rates?.INR,j=>j.date],["https://api.frankfurter.app/latest?from=AUD&to=INR",j=>j.rates?.INR,j=>j.date],["https://open.er-api.com/v6/latest/AUD",j=>j.rates?.INR,j=>(j.time_last_update_utc||"").slice(5,16)]];
+  for(const [u,r,d] of src){try{const res=await fetch(u,{referrerPolicy:"no-referrer",credentials:"omit"});if(!res.ok)continue;const j=await res.json();const v=Number(r(j));
+    if(v>10&&v<500){fx={rate:v,day:String(d(j)||""),at:Date.now()};try{localStorage.setItem("fin.fx",JSON.stringify(fx))}catch{}break}}catch{}}
+  fxBusy=false;render()}
+function renderInr(balC,netC,lbl){const f=$("fInr");if(!f)return;
+  if(!fx){f.textContent="₹ …";$("rInr").textContent="Rate not loaded";$("nInr").textContent="";$("uInr").textContent=navigator.onLine===false?"You're offline. Connect once to get the rate.":"";return}
+  f.textContent=inr.format(balC/100*fx.rate);$("rInr").textContent="1 AUD = ₹"+fx.rate.toFixed(2);
+  $("nInr").textContent=(netC>=0?"Left over ":"Overspent ")+lbl+": "+inr.format(Math.abs(netC)/100*fx.rate);
+  const age=Date.now()-fx.at;$("uInr").textContent="Updated "+(age<36e5?"just now":new Date(fx.at).toLocaleString("en-AU",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}))+(fx.day?" · rate date "+fx.day:"")}
 function render(){
   const all=[...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
   let run=0;const bal={};for(const e of all){run+=e.type==="in"?e.amt:-e.amt;bal[e.id]=run}
@@ -64,6 +76,7 @@ function render(){
    chipD("dBal",c5.bal,c4.bal,true,true);chipD("dIn",c5.in,c4.in,true);chipD("dOut",c5.out,c4.out,false);chipD("dNet",c5.in-c5.out,c4.in-c4.out,true,true);
    spark("sBal",P.map(p=>pv[p].bal));spark("sIn",P.map(p=>pv[p].in));spark("sOut",P.map(p=>pv[p].out));spark("sNet",P.map(p=>pv[p].in-pv[p].out));
    $("lBal").textContent="Balance, all time"}
+  renderInr(run,net,lbl);
   $("wed").hidden=!(today()<=WED_END||wed);$("fWed").textContent=money(wed);
   $("lIn").textContent="Money in "+lbl;$("lOut").textContent="Money out "+lbl;$("lNet").textContent=(net<0?"Overspent ":"Left over ")+lbl;
   $("headline").textContent=!key?"Locked":!entries.length?"Start tracking your money":
@@ -203,6 +216,7 @@ $("legend").addEventListener("click",ev=>{const b=ev.target.closest(".lg");if(b)
 $("donut").addEventListener("click",ev=>{const c=ev.target.closest(".seg");if(c)pickCat(c.dataset.c)});
 document.querySelector(".kpis").addEventListener("click",ev=>{const c=ev.target.closest(".uc");if(c){c.classList.toggle("flip");c.setAttribute("aria-pressed",c.classList.contains("flip"))}});
 document.querySelector(".kpis").addEventListener("keydown",ev=>{if((ev.key==="Enter"||ev.key===" ")&&ev.target.matches(".uc")){ev.preventDefault();ev.target.click()}});
+$("refInr").addEventListener("click",ev=>{ev.stopPropagation();getRate(true)});
 $("chipX").onclick=()=>{catF="";dayF="";render()};
 $("cal").addEventListener("click",ev=>{const b=ev.target.closest(".day");if(!b)return;
   if(b.dataset.m){month=b.dataset.m;view="month";pick=null;dayF="";return render()}
@@ -251,7 +265,7 @@ function showLock(){
 function lock(){key=null;entries=[];editId=null;resetForm();$("q").value="";render();$("lpin").value="";showLock()}
 async function opened(k){key=k;entries=await decryptAll(k);loaded=true;lk.hidden=true;document.body.classList.remove("locked");
   const a=getAuth();status(a.mode==="passkey"?"Encrypted on this phone, unlocked with Face ID. Locks after 1 minute away.":"Encrypted on this phone, unlocked with your passcode. Locks after 1 minute away.");
-  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.()}
+  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.();getRate()}
 
 const prfToKey=async r=>{const base=await crypto.subtle.importKey("raw",r,"HKDF",false,["deriveKey"]);
   return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array(32),info:te.encode("money-tracker-v1")},base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])};

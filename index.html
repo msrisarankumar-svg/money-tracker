@@ -2,7 +2,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.dev https://api.frankfurter.app https://open.er-api.com; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -36,6 +36,10 @@
 <div class="uc yellow" id="kNet" role="button" tabindex="0" aria-pressed="false" aria-label="Left over this month, tap to flip"><div class="ui">
 <div class="uf"><span class="cn tl">NET</span><div class="ov"><b id="fNet" class="">$0.00</b><span class="kl" id="lNet">Left over this month</span></div><span class="cn br">NET</span></div>
 <div class="ub"><span class="cn tl">NET</span><span class="kd" id="dNet"></span><svg class="spark" id="sNet" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"></svg><span class="bh">Last 6 periods</span></div>
+</div></div>
+<div class="uc orange" id="kInr" role="button" tabindex="0" aria-pressed="false" aria-label="Savings in rupees, tap to flip"><div class="ui">
+<div class="uf"><span class="cn tl">₹</span><div class="ov"><b id="fInr">₹0</b><span class="kl">Savings in INR</span></div><span class="cn br">₹</span></div>
+<div class="ub"><span class="cn tl">₹</span><b class="rate" id="rInr">Getting rate…</b><span class="kd" id="nInr"></span><span class="bh" id="uInr"></span><button class="rbtn" id="refInr" type="button">Refresh rate</button></div>
 </div></div>
 <div class="uc wild" id="wed" hidden><div class="ui"><div class="uf"><span class="cn tl">W</span><div class="ov"><b id="fWed">$0.00</b><span class="kl">Marriage so far</span></div><span class="cn br">W</span></div></div></div>
 </div>

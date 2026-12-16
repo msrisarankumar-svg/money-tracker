@@ -226,3 +226,9 @@ td .ib{min-height:44px;padding:0 10px}
 .ov{width:66%;height:94%;transform:translate(-50%,-50%) rotate(28deg)}
 .ov>*{transform:rotate(-28deg)}
 .ov .kl{max-width:7.5em;justify-self:center;line-height:1.2}
+
+:root{--c-orange:#ee7a00}
+.orange .uf,.orange .ub{background:var(--c-orange)}
+.orange .ov b{color:#b35a00}
+.rate{font-size:20px;font-weight:900}
+.rbtn{justify-self:center;background:#fff;color:#b35a00;border:0;border-radius:999px;font:inherit;font-size:14px;font-weight:700;min-height:40px;padding:0 14px;cursor:pointer}
