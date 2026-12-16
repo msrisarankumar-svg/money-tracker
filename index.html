@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffe3dc">
+<title>Money tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="locked">
+<header class="wrap">
+  <div class="top"><p class="kick" id="kick">Your money, all figures in AUD</p><button class="btn ghost" id="lockBtn">Lock</button></div>
+  <h1 id="headline">Where your money went</h1>
+  <div class="figs">
+    <div class="fig"><b id="fBal">$0.00</b><span>Balance, all time</span></div>
+    <div class="fig"><b id="fIn" class="in">$0.00</b><span id="lIn">Money in this month</span></div>
+    <div class="fig"><b id="fOut" class="out">$0.00</b><span id="lOut">Money out this month</span></div>
+    <div class="fig"><b id="fNet">$0.00</b><span id="lNet">Left over this month</span></div>
+    <div class="fig" id="wed" hidden><b id="fWed" class="out">$0.00</b><span>Marriage spending so far</span></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2 id="formTitle">Add an entry</h2>
+      <form id="f" autocomplete="off">
+        <div class="seg" role="group" aria-label="Type">
+          <button type="button" class="bo" id="tOut" aria-pressed="true">Expense</button>
+          <button type="button" class="bi" id="tIn" aria-pressed="false">Income</button>
+        </div>
+        <div class="row2">
+          <label>Amount ($)<input id="amt" inputmode="decimal" placeholder="0.00" required></label>
+          <label>Date<input id="date" type="date" required></label>
+        </div>
+        <label>Category<select id="cat"></select></label>
+        <label>Note<input id="note" maxlength="120" placeholder="Optional, e.g. Woolworths weekly shop"></label>
+        <div class="acts">
+          <button class="btn" id="save" type="submit">Add expense</button>
+          <button class="btn ghost" id="cancel" type="button" hidden>Cancel</button>
+        </div>
+      </form>
+      <p id="status"></p>
+    </div>
+    <div class="card">
+      <h2>Money in and out, last 12 months</h2>
+      <div class="key"><span class="in">Income</span><span class="out">Expenses</span></div>
+      <div class="chart" id="chart"></div>
+      <div class="mlab" id="mlab"></div>
+      <p class="note">Tap a month to see its details below.</p>
+    </div>
+  </div>
+
+  <section>
+    <div class="mnav">
+      <button class="btn ghost" id="prev" aria-label="Previous month">‹</button>
+      <h2 id="mTitle">Month</h2>
+      <button class="btn ghost" id="next" aria-label="Next month">›</button>
+      <button class="btn ghost" id="copy">Copy as CSV</button>
+      <button class="btn ghost" id="share">Share CSV</button>
+    </div>
+    <div class="split">
+      <div class="card">
+        <h2>Spending by category</h2>
+        <div id="cats"></div>
+      </div>
+      <div class="card">
+        <h2>Entries</h2>
+        <div class="filters">
+          <input id="q" type="search" placeholder="Search notes or categories" aria-label="Search">
+          <select id="ft" aria-label="Show"><option value="">All</option><option value="out">Expenses</option><option value="in">Income</option></select>
+        </div>
+        <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Category</th><th class="n">Amount</th><th class="n">Balance</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+        <div id="empty" class="empty" hidden></div>
+      </div>
+    </div>
+  </section>
+</main>
+<section class="wrap"><details class="card"><summary>Import entries from CSV</summary>
+<p class="note">Paste CSV with a first line of Date, Type, Category, Amount, Note (the Copy as CSV button in your old tracker gives exactly this), or pick a CSV file. Duplicates are skipped.</p>
+<textarea id="imptext" rows="5" aria-label="CSV to import"></textarea>
+<div class="acts"><button class="btn" id="impBtn" type="button">Import pasted CSV</button><label class="btn ghost filebtn">Choose CSV file<input id="impFile" type="file" accept=".csv,text/csv"></label></div>
+</details></section>
+<footer class="wrap" id="foot">Entries are encrypted and stay on this phone. Nothing is sent anywhere. Use Share CSV now and then to keep a backup.</footer>
+<div id="lock" class="lock"><div class="lbox">
+<h1>Money tracker</h1>
+<p id="lmsg"></p>
+<div id="setup"><button class="btn" id="setPasskey" type="button">Use Face ID</button>
+<p class="note">Or set a passcode of at least 6 digits:</p>
+<div class="acts"><input id="spin" type="password" inputmode="numeric" autocomplete="new-password" aria-label="New passcode"><button class="btn ghost" id="setPin" type="button">Use passcode</button></div></div>
+<div id="unlockBox"><div id="pinRow"><input id="lpin" type="password" inputmode="numeric" autocomplete="current-password" aria-label="Passcode"></div>
+<button class="btn" id="unlockBtn" type="button">Unlock with Face ID</button>
+<button class="ib" id="forgot" type="button">Can't unlock?</button>
+<div id="eraseBox" hidden><p class="note">Without Face ID or the passcode, your entries can't be decrypted by anyone, including you. You can erase everything and start again. Type ERASE to confirm.</p>
+<div class="acts"><input id="etext" aria-label="Type ERASE"><button class="btn" id="eraseBtn" type="button">Erase all</button></div></div></div>
+</div></div>
+<div id="toast" role="status"><span id="tmsg"></span><button id="undo" type="button">Undo</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
