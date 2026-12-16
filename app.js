@@ -102,9 +102,15 @@ let actx=null,soundOn=localStorage.getItem("fin.sound")!=="off";
 function setSoundBtn(){$("snd").textContent=soundOn?"Sound on":"Sound off";$("snd").setAttribute("aria-pressed",soundOn)}
 function tone(f,t0,d,typ,vol,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=typ;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
   g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+0.02)}
-function play(kind){if(!soundOn)return;try{actx??=new (window.AudioContext||window.webkitAudioContext)();actx.resume?.();const t=actx.currentTime+0.01;
-  if(kind==="in"){tone(988,t,0.12,"square",0.06);tone(1319,t+0.09,0.35,"square",0.06);tone(2637,t+0.09,0.25,"sine",0.03)}
-  else{tone(660,t,0.18,"triangle",0.12,520);tone(440,t+0.14,0.3,"triangle",0.1,330)}}catch{}}
+function ctx(){if(!actx){actx=new (window.AudioContext||window.webkitAudioContext)();
+  try{if(navigator.audioSession)navigator.audioSession.type="playback"}catch{}}
+  if(actx.state!=="running")actx.resume?.();return actx}
+// iPhone only allows sound after a tap: wake the audio on the first touch, with a silent blip
+addEventListener("pointerdown",function wake(){try{if(!soundOn)return;const c=ctx();const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0)}catch{}},{passive:true});
+async function play(kind){if(!soundOn)return;try{const c=ctx();if(c.state!=="running")await Promise.race([c.resume(),new Promise(r=>setTimeout(r,300))]);
+  const t=c.currentTime+0.02;
+  if(kind==="in"){tone(988,t,0.12,"square",0.12);tone(1319,t+0.09,0.35,"square",0.12);tone(2637,t+0.09,0.25,"sine",0.06)}
+  else{tone(660,t,0.18,"triangle",0.25,520);tone(440,t+0.14,0.3,"triangle",0.22,330)}}catch{}}
 function floatAmt(e){const s=document.createElement("span");s.className="float "+e.type;s.textContent=(e.type==="in"?"+":"−")+money(e.amt);$("save").parentElement.appendChild(s);
   setTimeout(()=>s.remove(),1300);const f=$(e.type==="in"?"fIn":"fOut");f.classList.remove("pop");void f.offsetWidth;f.classList.add("pop")}
 
