@@ -18,7 +18,7 @@
 </head>
 <body class="locked">
 <header class="wrap">
-  <div class="top"><p class="kick" id="kick">Your money, all figures in AUD</p><button class="btn ghost" id="lockBtn">Lock</button></div>
+  <div class="top"><p class="kick" id="kick">Your money, all figures in AUD</p><span class="tb"><button class="btn ghost" id="snd" aria-pressed="true">Sound on</button><button class="btn ghost" id="lockBtn">Lock</button></span></div>
   <h1 id="headline">Where your money went</h1>
   <div class="figs">
     <div class="fig"><b id="fBal">$0.00</b><span>Balance, all time</span></div>
@@ -30,6 +30,30 @@
 </header>
 
 <main class="wrap">
+  <div class="pbar">
+    <div class="seg vw" role="group" aria-label="View"><button type="button" id="vM" aria-pressed="true">Month</button><button type="button" id="vY" aria-pressed="false">Year</button></div>
+    <div class="pnav"><button class="btn ghost" id="prev" aria-label="Previous">‹</button><h2 id="mTitle">Month</h2><button class="btn ghost" id="next" aria-label="Next">›</button><button class="btn ghost" id="now" hidden>Today</button></div>
+  </div>
+  <div class="dash">
+    <div class="card trend">
+      <h2 id="trendT">Day by day</h2>
+      <div class="key"><span class="in">Income</span><span class="out">Expenses</span></div>
+      <div class="chart" id="chart"></div>
+      <div class="mlab" id="mlab"></div>
+      <p class="readout" id="readout">Tap a bar for details.</p>
+    </div>
+    <div class="card">
+      <h2>Where it went</h2>
+      <div class="donutw"><svg id="donut" viewBox="0 0 120 120" role="img" aria-label="Spending by category"></svg><div class="dc"><b id="dTot">$0.00</b><span id="dLab">spent</span></div></div>
+      <div id="legend" class="legend"></div>
+    </div>
+    <div class="card">
+      <h2>How you're doing</h2>
+      <div class="meter"><i id="meterFill"></i></div>
+      <p id="meterTxt" class="mtxt"></p>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
   <div class="grid">
     <div class="card">
       <h2 id="formTitle">Add an entry</h2>
@@ -44,7 +68,7 @@
         </div>
         <label>Category<select id="cat"></select></label>
         <label>Note<input id="note" maxlength="120" placeholder="Optional, e.g. Woolworths weekly shop"></label>
-        <div class="acts">
+        <div class="acts fl">
           <button class="btn" id="save" type="submit">Add expense</button>
           <button class="btn ghost" id="cancel" type="button" hidden>Cancel</button>
         </div>
@@ -52,38 +76,16 @@
       <p id="status"></p>
     </div>
     <div class="card">
-      <h2>Money in and out, last 12 months</h2>
-      <div class="key"><span class="in">Income</span><span class="out">Expenses</span></div>
-      <div class="chart" id="chart"></div>
-      <div class="mlab" id="mlab"></div>
-      <p class="note">Tap a month to see its details below.</p>
+      <div class="ehead"><h2>Entries</h2><button class="btn ghost" id="copy">Copy as CSV</button><button class="btn ghost" id="share">Share CSV</button></div>
+      <p class="chip" id="chip" hidden>Showing <b id="chipT"></b> <button class="ib" id="chipX" type="button">Show all</button></p>
+      <div class="filters">
+        <input id="q" type="search" placeholder="Search notes or categories" aria-label="Search">
+        <select id="ft" aria-label="Show"><option value="">All</option><option value="out">Expenses</option><option value="in">Income</option></select>
+      </div>
+      <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Category</th><th class="n">Amount</th><th class="n">Balance</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
+      <div id="empty" class="empty" hidden></div>
     </div>
   </div>
-
-  <section>
-    <div class="mnav">
-      <button class="btn ghost" id="prev" aria-label="Previous month">‹</button>
-      <h2 id="mTitle">Month</h2>
-      <button class="btn ghost" id="next" aria-label="Next month">›</button>
-      <button class="btn ghost" id="copy">Copy as CSV</button>
-      <button class="btn ghost" id="share">Share CSV</button>
-    </div>
-    <div class="split">
-      <div class="card">
-        <h2>Spending by category</h2>
-        <div id="cats"></div>
-      </div>
-      <div class="card">
-        <h2>Entries</h2>
-        <div class="filters">
-          <input id="q" type="search" placeholder="Search notes or categories" aria-label="Search">
-          <select id="ft" aria-label="Show"><option value="">All</option><option value="out">Expenses</option><option value="in">Income</option></select>
-        </div>
-        <div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Category</th><th class="n">Amount</th><th class="n">Balance</th><th></th></tr></thead><tbody id="rows"></tbody></table></div>
-        <div id="empty" class="empty" hidden></div>
-      </div>
-    </div>
-  </section>
 </main>
 <section class="wrap"><details class="card"><summary>Import entries from CSV</summary>
 <p class="note">Paste CSV with a first line of Date, Type, Category, Amount, Note (the Copy as CSV button in your old tracker gives exactly this), or pick a CSV file. Duplicates are skipped.</p>

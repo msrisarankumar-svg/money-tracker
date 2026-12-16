@@ -27,43 +27,86 @@ function setType(t){type=t;$("tIn").setAttribute("aria-pressed",t==="in");$("tOu
   if(list.includes(cur))$("cat").value=cur;
   $("save").textContent=editId?"Save changes":(t==="in"?"Add income":"Add expense")}
 
+const PAL=["#990f3d","#0d7680","#e07a1f","#5a4fcf","#c2185b","#3a8fb7","#8d6e63","#7a7a7a"];
+const RM=matchMedia("(prefers-reduced-motion: reduce)");
+let view="month",year=today().slice(0,4),catF="",pick=null;
+const inPer=d=>view==="month"?ymOf(d)===month:d.slice(0,4)===year;
+const perLabel=()=>view==="month"?ymLabel(month):year;
+const prevIn=d=>view==="month"?ymOf(d)===shiftYM(month,-1):d.slice(0,4)===String(+year-1);
+function countUp(el,to,cls){const from=+(el.dataset.v||0);el.dataset.v=to;if(cls!==undefined)el.className=cls;
+  if(RM.matches||from===to){el.textContent=money(to);return}const t0=performance.now();
+  const step=t=>{const k=Math.min(1,(t-t0)/450),e=1-(1-k)**3;el.textContent=money(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function render(){
   const all=[...entries].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.ts-b.ts);
   let run=0;const bal={};for(const e of all){run+=e.type==="in"?e.amt:-e.amt;bal[e.id]=run}
-  const byM={};for(const e of all){const k=ymOf(e.date);(byM[k]??={in:0,out:0});byM[k][e.type]+=e.amt}
-  const cur=byM[month]||{in:0,out:0},net=cur.in-cur.out,isNow=month===ymOf(today());
-  const lbl=isNow?"this month":"in "+ymLabel(month);
-  $("fBal").textContent=money(run);$("fIn").textContent=money(cur.in);$("fOut").textContent=money(cur.out);
-  $("fNet").textContent=money(net);$("fNet").className=net<0?"out":"in";
+  const per=all.filter(e=>inPer(e.date));
+  const cur={in:0,out:0};for(const e of per)cur[e.type]+=e.amt;const net=cur.in-cur.out;
+  const isNow=view==="month"?month===ymOf(today()):year===today().slice(0,4);
+  const lbl=isNow?(view==="month"?"this month":"this year"):"in "+perLabel();
+  countUp($("fBal"),run);countUp($("fIn"),cur.in);countUp($("fOut"),cur.out);countUp($("fNet"),net,net<0?"out":"in");
   const wed=entries.filter(e=>e.type==="out"&&e.cat==="Marriage").reduce((s,e)=>s+e.amt,0);
   $("wed").hidden=!(today()<=WED_END||wed);$("fWed").textContent=money(wed);
   $("lIn").textContent="Money in "+lbl;$("lOut").textContent="Money out "+lbl;$("lNet").textContent=(net<0?"Overspent ":"Left over ")+lbl;
   $("headline").textContent=!key?"Locked":!entries.length?"Start tracking your money":
     cur.in||cur.out?(net>=0?`You kept ${money(net)} ${lbl}`:`You spent ${money(-net)} more than you earned ${lbl}`):`Nothing logged ${lbl} yet`;
-  // chart: 12 months ending at max(selected, current)
-  const end=month>ymOf(today())?month:ymOf(today());
-  const ms=[...Array(12)].map((_,i)=>shiftYM(end,i-11));
-  const max=Math.max(1,...ms.map(m=>Math.max(byM[m]?.in||0,byM[m]?.out||0)));
-  $("chart").innerHTML=ms.map(m=>{const v=byM[m]||{in:0,out:0};
-    return `<button class="mon${m===month?" sel":""}" data-m="${m}" aria-label="${ymLabel(m)}: in ${money(v.in)}, out ${money(v.out)}" title="${ymLabel(m)}\nIn ${money(v.in)}\nOut ${money(v.out)}"><i class="a" data-h="${v.in/max*100}"></i><i class="b" data-h="${v.out/max*100}"></i></button>`}).join("");
-  $("mlab").innerHTML=ms.map(m=>`<span class="${m===month?"sel":""}">${MN[+m.slice(5)-1]}</span>`).join("");
-  for(const el of document.querySelectorAll("[data-h]"))el.style.height=el.dataset.h+"%";
-  $("mTitle").textContent=ymLabel(month);
-  // categories
-  const cs={};for(const e of entries)if(e.type==="out"&&ymOf(e.date)===month)cs[e.cat]=(cs[e.cat]||0)+e.amt;
-  const cl=Object.entries(cs).sort((a,b)=>b[1]-a[1]);const cm=cl[0]?.[1]||1;
-  $("cats").innerHTML=cl.length?cl.map(([c,v])=>`<div class="bar"><span>${esc(c)}</span><div><i data-w="${v/cm*100}"></i></div><b>${money(v)}</b></div>`).join("")+
-    `<p class="note">${cl.length} ${cl.length===1?"category":"categories"}, ${Math.round(cl[0][1]/cur.out*100)}% of spending on ${esc(cl[0][0])}.</p>`
-    :`<p class="empty">No expenses in ${ymLabel(month)}.</p>`;
-  for(const el of document.querySelectorAll("[data-w]"))el.style.width=el.dataset.w+"%";
+  $("mTitle").textContent=perLabel();$("vM").setAttribute("aria-pressed",view==="month");$("vY").setAttribute("aria-pressed",view==="year");
+  $("now").hidden=isNow;
+  // trend chart
+  let cols;
+  if(view==="month"){const [y,m]=month.split("-").map(Number),n=new Date(y,m,0).getDate();
+    cols=[...Array(n)].map((_,i)=>({k:month+"-"+pad(i+1),lab:i+1,full:(i+1)+" "+MF[m-1],in:0,out:0}))}
+  else cols=MN.map((s,i)=>({k:year+"-"+pad(i+1),lab:s,full:MF[i]+" "+year,in:0,out:0}));
+  const ix={};cols.forEach((c,i)=>ix[c.k]=i);
+  for(const e of per){const k=view==="month"?e.date:ymOf(e.date);if(k in ix)cols[ix[k]][e.type]+=e.amt}
+  const max=Math.max(1,...cols.map(c=>Math.max(c.in,c.out)));
+  $("trendT").textContent=view==="month"?"Day by day":"Month by month";
+  const ch=$("chart");ch.style.gridTemplateColumns=`repeat(${cols.length},minmax(0,1fr))`;$("mlab").style.gridTemplateColumns=ch.style.gridTemplateColumns;
+  ch.innerHTML=cols.map((c,i)=>`<button class="mon${pick===c.k?" sel":""}${c.k===today()||c.k===ymOf(today())?" now":""}" data-i="${i}" aria-label="${c.full}: in ${money(c.in)}, out ${money(c.out)}"><i class="a" data-h="${c.in/max*100}"></i><i class="b" data-h="${c.out/max*100}"></i></button>`).join("");
+  $("mlab").innerHTML=cols.map((c,i)=>`<span>${view==="year"||i===0||(i+1)%5===0?c.lab:""}</span>`).join("");
+  for(const el of ch.querySelectorAll("[data-h]")){el.style.height="0%";const h=el.dataset.h+"%";RM.matches?el.style.height=h:requestAnimationFrame(()=>requestAnimationFrame(()=>el.style.height=h))}
+  ch._cols=cols;
+  const pc=cols.find(c=>c.k===pick);
+  $("readout").innerHTML=pc?`<b>${esc(pc.full)}</b> <span class="in">in ${money(pc.in)}</span> <span class="out">out ${money(pc.out)}</span>${view==="year"?` <button class="ib" id="openM" data-m="${pc.k}">Open this month</button>`:""}`:`Tap a bar for details.`;
+  // donut
+  const cs={};for(const e of per)if(e.type==="out")cs[e.cat]=(cs[e.cat]||0)+e.amt;
+  let cl=Object.entries(cs).sort((a,b)=>b[1]-a[1]);
+  if(cl.length>8){const rest=cl.slice(7).reduce((s,x)=>s+x[1],0);cl=[...cl.slice(0,7),["All others",rest]]}
+  const tot=cur.out||1,C=2*Math.PI*48;let off=0;
+  $("donut").innerHTML=`<circle cx="60" cy="60" r="48" class="track"></circle>`+cl.map(([c,v],i)=>{const len=v/tot*C;const s=`<circle cx="60" cy="60" r="48" class="seg${catF&&catF!==c?" dim":""}" data-c="${esc(c)}" data-col="${PAL[i%8]}" data-da="${Math.max(0,len-1.5)} ${C}" data-do="${-off}"></circle>`;off+=len;return s}).join("");
+  for(const el of $("donut").querySelectorAll(".seg")){el.style.stroke=el.dataset.col;el.style.strokeDasharray=el.dataset.da;el.style.strokeDashoffset=el.dataset.do}
+  const fc=catF&&cs[catF]!=null;$("dTot").textContent=money(fc?cs[catF]:cur.out);$("dLab").textContent=fc?catF:"spent";
+  $("legend").innerHTML=cl.length?cl.map(([c,v],i)=>`<button class="lg${catF===c?" on":""}" data-c="${esc(c)}"><i data-col="${PAL[i%8]}"></i><span>${esc(c)}</span><b>${v/tot<0.01?"<1":Math.round(v/tot*100)}%</b></button>`).join(""):`<p class="empty">No spending in ${esc(perLabel())}.</p>`;
+  for(const el of $("legend").querySelectorAll("[data-col]"))el.style.background=el.dataset.col;
+  // meter + stats
+  const rate=cur.in?net/cur.in:null;
+  $("meterFill").style.width=(rate==null?0:Math.max(0,Math.min(1,rate))*100)+"%";$("meterFill").className=rate!=null&&rate<0?"neg":"";
+  $("meterTxt").textContent=rate==null?(cur.out?"No income logged yet, so there's nothing to compare against.":"Add income to see how much you keep."):rate>=0?`You kept ${Math.round(rate*100)}% of what came in.`:`You spent ${Math.round(-rate*100)}% more than came in.`;
+  const days=view==="month"?(isNow?+today().slice(8):cols.length):(isNow?Math.ceil((new Date()-new Date(+year,0,1))/864e5):(+year%4?365:366));
+  const big=per.filter(e=>e.type==="out").sort((a,b)=>b.amt-a.amt)[0];
+  const prevOut=all.filter(e=>e.type==="out"&&prevIn(e.date)).reduce((s,e)=>s+e.amt,0);
+  const chg=prevOut?Math.round((cur.out-prevOut)/prevOut*100):null;
+  const st=[["Average spend a day",money(Math.round(cur.out/Math.max(1,days)))],["Biggest expense",big?money(big.amt)+" · "+big.cat:"None"],
+    [view==="month"?"Spending vs last month":"Spending vs last year",chg==null?"No data":(chg>0?"▲ "+chg+"% more":chg<0?"▼ "+(-chg)+"% less":"Same")],["Entries",String(per.length)]];
+  $("stats").innerHTML=st.map(([k,v],i)=>`<div><span>${k}</span><b class="${i===2&&chg!=null?(chg>0?"out":"in"):""}">${esc(v)}</b></div>`).join("");
   // rows
   const q=$("q").value.trim().toLowerCase(),ft=$("ft").value;
-  const rows=all.filter(e=>ymOf(e.date)===month&&(!ft||e.type===ft)&&(!q||(e.note+" "+e.cat).toLowerCase().includes(q))).reverse();
+  $("chip").hidden=!catF;$("chipT").textContent=catF;
+  const rows=per.filter(e=>(!ft||e.type===ft)&&(!catF||e.cat===catF||(catF==="All others"&&!cl.slice(0,7).some(x=>x[0]===e.cat)&&e.type==="out"))&&(!q||(e.note+" "+e.cat).toLowerCase().includes(q))).reverse();
   $("rows").innerHTML=rows.map(e=>{const d=new Date(e.date+"T00:00");
     return `<tr><td>${d.getDate()} ${MN[d.getMonth()]}</td><td>${esc(e.cat)}${e.note?`<small>${esc(e.note)}</small>`:""}</td><td class="n ${e.type}">${e.type==="in"?"+":"−"}${money(e.amt)}</td><td class="n">${money(bal[e.id])}</td><td class="n"><button class="ib" data-e="${esc(e.id)}">Edit</button><button class="ib" data-d="${esc(e.id)}">Delete</button></td></tr>`}).join("");
   const em=$("empty");em.hidden=!!rows.length;
-  em.textContent=!loaded?"Loading your entries…":!entries.length?"No entries yet. Add your first income or expense using the form above.":q||ft?"Nothing matches that search this month.":"No entries in "+ymLabel(month)+".";
+  em.textContent=!loaded?"Loading your entries…":!entries.length?"No entries yet. Add your first income or expense using the form.":q||ft||catF?"Nothing matches those filters.":"No entries in "+perLabel()+".";
 }
+/* sound */
+let actx=null,soundOn=localStorage.getItem("fin.sound")!=="off";
+function setSoundBtn(){$("snd").textContent=soundOn?"Sound on":"Sound off";$("snd").setAttribute("aria-pressed",soundOn)}
+function tone(f,t0,d,typ,vol,f2){const o=actx.createOscillator(),g=actx.createGain();o.type=typ;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+d);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(vol,t0+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t0+d);o.connect(g).connect(actx.destination);o.start(t0);o.stop(t0+d+0.02)}
+function play(kind){if(!soundOn)return;try{actx??=new (window.AudioContext||window.webkitAudioContext)();actx.resume?.();const t=actx.currentTime+0.01;
+  if(kind==="in"){tone(988,t,0.12,"square",0.06);tone(1319,t+0.09,0.35,"square",0.06);tone(2637,t+0.09,0.25,"sine",0.03)}
+  else{tone(660,t,0.18,"triangle",0.12,520);tone(440,t+0.14,0.3,"triangle",0.1,330)}}catch{}}
+function floatAmt(e){const s=document.createElement("span");s.className="float "+e.type;s.textContent=(e.type==="in"?"+":"−")+money(e.amt);$("save").parentElement.appendChild(s);
+  setTimeout(()=>s.remove(),1300);const f=$(e.type==="in"?"fIn":"fOut");f.classList.remove("pop");void f.offsetWidth;f.classList.add("pop")}
 
 function toast(t,undo){$("tmsg").textContent=t;$("undo").hidden=!undo;$("toast").style.display="flex";clearTimeout(toastT);toastT=setTimeout(()=>$("toast").style.display="none",6000)}
 
@@ -75,15 +118,25 @@ $("f").addEventListener("submit",ev=>{ev.preventDefault();
   if(!Number.isFinite(a)||a<=0){$("amt").focus();toast("Enter an amount above zero");return}
   const old=editId&&entries.find(x=>x.id===editId);
   const e={id:editId||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,7)),type,amt:a,cat:$("cat").value,date:$("date").value||today(),note:$("note").value.trim(),ts:old?old.ts:Date.now()};
-  put(e);month=ymOf(e.date);toast(old?"Entry updated":(type==="in"?"Income added":"Expense added"));resetForm();$("amt").focus()});
+  if(!old){play(e.type);floatAmt(e)}put(e);month=ymOf(e.date);year=e.date.slice(0,4);toast(old?"Entry updated":(type==="in"?"Income added":"Expense added"));resetForm();$("amt").focus()});
 $("cancel").onclick=resetForm;
 $("rows").addEventListener("click",ev=>{const b=ev.target.closest("button");if(!b)return;
   if(b.dataset.d){const e=entries.find(x=>x.id===b.dataset.d);if(!e)return;lastDel=e;del(e.id);toast("Entry deleted",true)}
   if(b.dataset.e){const e=entries.find(x=>x.id===b.dataset.e);if(!e)return;editId=e.id;setType(e.type);if(![...$("cat").options].some(o=>o.value===e.cat))$("cat").insertAdjacentHTML("afterbegin",`<option>${esc(e.cat)}</option>`);$("cat").value=e.cat;$("amt").value=(e.amt/100).toFixed(2);$("date").value=e.date;$("note").value=e.note;
     $("formTitle").textContent="Edit entry";$("cancel").hidden=false;$("f").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"center"});$("amt").focus()}});
-$("undo").onclick=()=>{if(lastDel){put(lastDel);lastDel=null}$("toast").style.display="none"};
-$("chart").addEventListener("click",ev=>{const b=ev.target.closest(".mon");if(b){month=b.dataset.m;render()}});
-$("prev").onclick=()=>{month=shiftYM(month,-1);render()};$("next").onclick=()=>{month=shiftYM(month,1);render()};
+$("undo").onclick=()=>{if(lastDel){play(lastDel.type);put(lastDel);lastDel=null}$("toast").style.display="none"};
+$("chart").addEventListener("click",ev=>{const b=ev.target.closest(".mon");if(!b)return;const k=$("chart")._cols[+b.dataset.i].k;pick=pick===k?null:k;render()});
+$("readout").addEventListener("click",ev=>{const b=ev.target.closest("#openM");if(b){month=b.dataset.m;view="month";pick=null;render()}});
+const go=k=>{pick=null;if(view==="month")month=shiftYM(month,k);else year=String(+year+k);render()};
+$("prev").onclick=()=>go(-1);$("next").onclick=()=>go(1);
+$("now").onclick=()=>{month=ymOf(today());year=today().slice(0,4);pick=null;render()};
+$("vM").onclick=()=>{if(view!=="month"){view="month";if(month.slice(0,4)!==year)month=year===today().slice(0,4)?ymOf(today()):year+"-01";pick=null;render()}};
+$("vY").onclick=()=>{if(view!=="year"){view="year";year=month.slice(0,4);pick=null;render()}};
+const pickCat=c=>{catF=catF===c?"":c;render();if(catF)$("rows").closest(".card").scrollIntoView({behavior:RM.matches?"auto":"smooth",block:"start"})};
+$("legend").addEventListener("click",ev=>{const b=ev.target.closest(".lg");if(b)pickCat(b.dataset.c)});
+$("donut").addEventListener("click",ev=>{const c=ev.target.closest(".seg");if(c)pickCat(c.dataset.c)});
+$("chipX").onclick=()=>{catF="";render()};
+$("snd").onclick=()=>{soundOn=!soundOn;try{localStorage.setItem("fin.sound",soundOn?"on":"off")}catch{}setSoundBtn();if(soundOn)play("in")};setSoundBtn();
 $("q").addEventListener("input",render);$("ft").addEventListener("change",render);
 function csv(){const c=v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
   return "Date,Type,Category,Amount,Note\n"+[...entries].sort((a,b)=>a.date<b.date?-1:1).map(e=>[e.date,e.type==="in"?"Income":"Expense",e.cat,(e.type==="in"?"":"-")+(e.amt/100).toFixed(2),e.note].map(c).join(",")).join("\n")}
@@ -127,7 +180,7 @@ function showLock(){
 function lock(){key=null;entries=[];editId=null;resetForm();$("q").value="";render();$("lpin").value="";showLock()}
 async function opened(k){key=k;entries=await decryptAll(k);loaded=true;lk.hidden=true;document.body.classList.remove("locked");
   const a=getAuth();status(a.mode==="passkey"?"Encrypted on this phone, unlocked with Face ID. Locks after 1 minute away.":"Encrypted on this phone, unlocked with your passcode. Locks after 1 minute away.");
-  month=ymOf(today());render();navigator.storage?.persist?.()}
+  month=ymOf(today());year=today().slice(0,4);view="month";catF="";pick=null;render();navigator.storage?.persist?.()}
 
 $("setPasskey").onclick=async()=>{
   if(!window.PublicKeyCredential){lockMsg("This browser can't use passkeys. Use a passcode instead.",true);return}
